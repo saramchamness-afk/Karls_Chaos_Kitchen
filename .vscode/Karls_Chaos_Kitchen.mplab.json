@@ -5,7 +5,7 @@
             "name": "default",
             "id": "conf1",
             "device": "PIC32MX170F256B",
-            "imagePath": "./out/Karl's_Chaos_Kitchen/default.elf",
+            "imagePath": "./out/Karls_Chaos_Kitchen/default.elf",
             "packs": [
                 {
                     "name": "PIC32MX_DFP",
