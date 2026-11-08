@@ -24,8 +24,8 @@
             "provider": "microchip.toolchains:xc32@6.00",
             "properties": {
                 "compiler.extra-include-directories": [
-                    "c:/Users/saram/GitRepos/Karls_Chaos_Kitchen/FrameworkHeaders",
-                    "c:/Users/saram/GitRepos/Karls_Chaos_Kitchen/ProjectHeaders"
+                    "../../../FrameworkHeaders",
+                    "../../../ProjectHeaders"
                 ]
             }
         }
