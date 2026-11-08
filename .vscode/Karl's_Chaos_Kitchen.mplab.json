@@ -22,7 +22,12 @@
             "name": "default-XC32",
             "type": "toolchain",
             "provider": "microchip.toolchains:xc32@6.00",
-            "properties": {}
+            "properties": {
+                "compiler.extra-include-directories": [
+                    "c:/Users/saram/GitRepos/Karls_Chaos_Kitchen/FrameworkHeaders",
+                    "c:/Users/saram/GitRepos/Karls_Chaos_Kitchen/ProjectHeaders"
+                ]
+            }
         }
     ],
     "fileSets": [
@@ -32,7 +37,9 @@
                 {
                     "include": "**/*",
                     "exclude": "**/@(build|_build|out|cmake|.vscode)/**/*"
-                }
+                },
+                "FrameworkHeaders/*",
+                "ProjectHeaders/*"
             ]
         }
     ]
