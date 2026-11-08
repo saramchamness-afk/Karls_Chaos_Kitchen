@@ -1,5 +1,5 @@
 {
-    "mplab.clangd.compileCommandsDir": "${workspaceFolder}/_build/Karl's_Chaos_Kitchen/default",
+    "mplab.clangd.compileCommandsDir": "${workspaceFolder}/_build/Karls_Chaos_Kitchen/default",
     "mplab.clangd.arguments": [
         "--header-insertion=never"
     ],

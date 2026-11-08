@@ -25,7 +25,8 @@
             "properties": {
                 "compiler.extra-include-directories": [
                     "../../../FrameworkHeaders",
-                    "../../../ProjectHeaders"
+                    "../../../ProjectHeaders",
+                    "TemplateFSM.h"
                 ]
             }
         }
