@@ -34,7 +34,7 @@ void main(void)
   SPISetup_SetXferWidth(SPI_SPI1, SPI_16BIT);
   SPISetup_SetBitTime(SPI_SPI1, 10000); // 100 kHz bit clock (10,000 ns period)
   SPISetup_MapSSOutput(SPI_SPI1, SPI_NO_PIN);
-  SPISetup_AssignDevice(SPI_DEVICE_DISPLAY, SPI_RPA0);
+  SPISetup_AssignDeviceCSPin(SPI_DEVICE_DISPLAY, SPI_RPA0);
   SPISetup_MapSDOutput(SPI_SPI1, SPI_RPA1);
 
   // enable SPI

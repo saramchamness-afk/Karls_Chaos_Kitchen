@@ -37,7 +37,7 @@ static bool isSDOPinLegal( SPI_PinMap_t WhichPin);
 
 /*---------------------------- Module Variables ---------------------------*/
   // these will allow us to reference both SPI1 & SPI2 through these pointers
-static volatile __SPI1CONbits_t * pSPICON;   
+static volatile __SPI1CONbits_t * pSPICON;
 static volatile __SPI1CON2bits_t * pSPICON2;
 static volatile uint32_t * pSPIBRG;
 static volatile uint32_t * pSPIBUF;
@@ -121,7 +121,7 @@ static SPI_PinMap_t const LegalSDOxPins[] = { SPI_NO_PIN, SPI_RPA1, SPI_RPA2,
 
 // software chip-select pin for each device, indexed by SPI_Device_t.
 // Every entry defaults to SPI_NO_PIN (no CS driven). SPI_DEVICE_NONE is never
-// reassigned; other devices get their pin from SPISetup_AssignDevice.
+// reassigned; other devices get their pin from SPISetup_AssignDeviceCSPin.
 static SPI_PinMap_t DeviceCSPin[SPI_NUM_DEVICES] = {
   [SPI_DEVICE_NONE]    = SPI_NO_PIN,
   [SPI_DEVICE_DISPLAY] = SPI_NO_PIN
@@ -399,7 +399,7 @@ bool SPISetup_ConfigureSSpin(SPI_PinMap_t WhichPin)
 
 /****************************************************************************
  Function
-    SPISetup_AssignDevice
+    SPISetup_AssignDeviceCSPin
 
  Description
    Assigns a software chip-select pin to a device and configures that pin
@@ -408,17 +408,17 @@ bool SPISetup_ConfigureSSpin(SPI_PinMap_t WhichPin)
    SPI_DEVICE_NONE cannot be assigned: it never drives a CS pin.
    Returns false if the device or pin is not legal.
 ****************************************************************************/
-bool SPISetup_AssignDevice(SPI_Device_t WhichDevice, SPI_PinMap_t CSPin)
+bool SPISetup_AssignDeviceCSPin(SPI_Device_t WhichDevice, SPI_PinMap_t WhichPin)
 {
   if ((WhichDevice == SPI_DEVICE_NONE) || (WhichDevice >= SPI_NUM_DEVICES))
   {
     return false;
   }
-  if (false == SPISetup_ConfigureSSpin(CSPin))
+  if (false == SPISetup_ConfigureSSpin(WhichPin))
   {
     return false;
   }
-  DeviceCSPin[WhichDevice] = CSPin;
+  DeviceCSPin[WhichDevice] = WhichPin;
   return true;
 }
 

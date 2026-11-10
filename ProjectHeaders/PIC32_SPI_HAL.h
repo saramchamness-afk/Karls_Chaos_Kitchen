@@ -246,7 +246,7 @@ bool SPISetup_MapSDInput(SPI_Module_t WhichModule, SPI_PinMap_t WhichPin);
    Any pin from SPI_RPA0 to SPI_RPB15 may be used. Avoid pins already used
    for other functions (SCK1 = RB14, SDO, OSC = RA2/RA3, SOSC = RA4/RB4,
    and the PGEC/PGED programming pair).
-   Normally called through SPISetup_AssignDevice.
+   Normally called through SPISetup_AssignDeviceCSPin.
 
 Example
    SPISetup_ConfigureSSpin(SPI_RPA0);
@@ -255,7 +255,7 @@ bool SPISetup_ConfigureSSpin(SPI_PinMap_t WhichPin);
 
 /****************************************************************************
  Function
-    SPISetup_AssignDevice
+    SPISetup_AssignDeviceCSPin
 
  Parameters
    SPI_Device_t: the device being assigned a chip-select pin
@@ -274,9 +274,9 @@ bool SPISetup_ConfigureSSpin(SPI_PinMap_t WhichPin);
    SPISetup_MapSSOutput(Module, SPI_NO_PIN).
 
 Example
-   SPISetup_AssignDevice(SPI_DEVICE_DISPLAY, SPI_RPA0);
+   SPISetup_AssignDeviceCSPin(SPI_DEVICE_DISPLAY, SPI_RPA0);
 ****************************************************************************/
-bool SPISetup_AssignDevice(SPI_Device_t WhichDevice, SPI_PinMap_t CSPin);
+bool SPISetup_AssignDeviceCSPin(SPI_Device_t WhichDevice, SPI_PinMap_t WhichPin);
 
 /****************************************************************************
  Function

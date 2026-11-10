@@ -28,7 +28,8 @@
                 "compiler.extra-include-directories": [
                     "../../../FrameworkHeaders",
                     "../../../ProjectHeaders",
-                    "TemplateFSM.h"
+                    "TemplateFSM.h",
+                    "LED_HAL.h"
                 ]
             }
         },
