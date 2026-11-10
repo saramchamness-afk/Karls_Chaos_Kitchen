@@ -74,6 +74,22 @@ static volatile uint32_t * const clrANSELRegisters[] = { &ANSELACLR, &ANSELACLR,
          &ANSELBCLR, &ANSELBCLR, &ANSELBCLR, &ANSELBCLR
 };
 
+// these are the LATxSET registers indexed by the SPI_PinMap_t value
+static volatile uint32_t * const setLATRegisters[] = { &LATASET, &LATASET,
+            &LATASET, &LATASET, &LATASET,
+            &LATBSET, &LATBSET, &LATBSET, &LATBSET, &LATBSET, &LATBSET,
+            &LATBSET, &LATBSET, &LATBSET, &LATBSET, &LATBSET, &LATBSET,
+            &LATBSET, &LATBSET, &LATBSET, &LATBSET
+};
+
+// these are the LATxCLR registers indexed by the SPI_PinMap_t value
+static volatile uint32_t * const clrLATRegisters[] = { &LATACLR, &LATACLR,
+            &LATACLR, &LATACLR, &LATACLR,
+            &LATBCLR, &LATBCLR, &LATBCLR, &LATBCLR, &LATBCLR, &LATBCLR,
+            &LATBCLR, &LATBCLR, &LATBCLR, &LATBCLR, &LATBCLR, &LATBCLR,
+            &LATBCLR, &LATBCLR, &LATBCLR, &LATBCLR
+};
+
 // these are the bit positions indexed by the SPI_PinMap_t value
 static uint32_t const mapPinMap2BitPosn[] = { 1<<0, 1<<1,
          1<<2, 1<<3, 1<<4,
@@ -100,7 +116,15 @@ static SPI_PinMap_t const LegalSSOutPins[][5] = {{ SPI_RPA0, SPI_RPB3, SPI_RPB4,
 static SPI_PinMap_t const LegalSDOxPins[] = { SPI_NO_PIN, SPI_RPA1, SPI_RPA2, 
                                               SPI_RPA4, SPI_RPB1, SPI_RPB2, 
                                               SPI_RPB5, SPI_RPB6, SPI_RPB8, 
-                                              SPI_RPB11, SPI_RPB13 
+                                              SPI_RPB11, SPI_RPB13
+};
+
+// software chip-select pin for each device, indexed by SPI_Device_t.
+// Every entry defaults to SPI_NO_PIN (no CS driven). SPI_DEVICE_NONE is never
+// reassigned; other devices get their pin from SPISetup_AssignDevice.
+static SPI_PinMap_t DeviceCSPin[SPI_NUM_DEVICES] = {
+  [SPI_DEVICE_NONE]    = SPI_NO_PIN,
+  [SPI_DEVICE_DISPLAY] = SPI_NO_PIN
 };
 
 /*------------------------------ Module Code ------------------------------*/
@@ -344,6 +368,60 @@ bool SPISetup_MapSSOutput(SPI_Module_t WhichModule, SPI_PinMap_t WhichPin)
   }
   return ReturnVal;
 }
+
+/****************************************************************************
+ Function
+    SPISetup_ConfigureSSpin
+
+ Description
+   Sets the designated pin as a digital output to be used as a software
+   (GPIO) chip select. The pin is driven high (inactive) before it is made
+   an output so the CS line does not glitch low.
+   Any SPI_PinMap_t pin from SPI_RPA0 to SPI_RPB15 may be used. Avoid pins
+   already in use for other functions (SCK1 = RB14, SDO, OSC = RA2/RA3,
+   SOSC = RA4/RB4, and the PGEC/PGED programming pair).
+   Returns false (and does nothing) for SPI_NO_PIN or an out-of-range pin.
+****************************************************************************/
+bool SPISetup_ConfigureSSpin(SPI_PinMap_t WhichPin)
+{
+  if (WhichPin >= SPI_NO_PIN)
+  {
+    return false;
+  }
+  // drive the pin high first so CS is inactive when it becomes an output
+  *setLATRegisters[WhichPin] = mapPinMap2BitPosn[WhichPin];
+  // clear the ANSEL bit to disable analog on the pin
+  *clrANSELRegisters[WhichPin] = mapPinMap2BitPosn[WhichPin];
+  // clear the TRIS bit to make it an output
+  *clrTRISRegisters[WhichPin] = mapPinMap2BitPosn[WhichPin];
+  return true;
+}
+
+/****************************************************************************
+ Function
+    SPISetup_AssignDevice
+
+ Description
+   Assigns a software chip-select pin to a device and configures that pin
+   as a digital output, idling high. Call once per device that has a CS pin,
+   during setup, before the first send to that device.
+   SPI_DEVICE_NONE cannot be assigned: it never drives a CS pin.
+   Returns false if the device or pin is not legal.
+****************************************************************************/
+bool SPISetup_AssignDevice(SPI_Device_t WhichDevice, SPI_PinMap_t CSPin)
+{
+  if ((WhichDevice == SPI_DEVICE_NONE) || (WhichDevice >= SPI_NUM_DEVICES))
+  {
+    return false;
+  }
+  if (false == SPISetup_ConfigureSSpin(CSPin))
+  {
+    return false;
+  }
+  DeviceCSPin[WhichDevice] = CSPin;
+  return true;
+}
+
 /****************************************************************************
  Function
     SPISetup_MapSDInput
@@ -627,18 +705,52 @@ bool SPISetup_EnableSPI(SPI_Module_t WhichModule)
   
 }
 /****************************************************************************
+ Software chip-select helpers for SPI1 sends.
+   assertCS:  pulls the device's CS pin low (no-op for SPI_NO_PIN).
+              Repeating it within a multi-word frame is harmless.
+   finishSPI1Transfer: waits until the TX FIFO is empty and the last word
+              has fully shifted out, then releases the device's CS pin
+              (no-op for SPI_NO_PIN).
+ Device is not range-checked, to keep the send path fast.
+****************************************************************************/
+static inline void assertCS(SPI_Device_t WhichDevice)
+{
+  SPI_PinMap_t Pin = DeviceCSPin[WhichDevice];
+  if (Pin != SPI_NO_PIN)
+  {
+    *clrLATRegisters[Pin] = mapPinMap2BitPosn[Pin];
+  }
+}
+
+static inline void finishSPI1Transfer(SPI_Device_t WhichDevice)
+{
+  SPI_PinMap_t Pin = DeviceCSPin[WhichDevice];
+  while (!SPI1STATbits.SPITBE) {}   // wait for TX FIFO to drain
+  while (SPI1STATbits.SPIBUSY) {}   // wait for last word to finish shifting
+  if (Pin != SPI_NO_PIN)
+  {
+    *setLATRegisters[Pin] = mapPinMap2BitPosn[Pin];  // release CS
+  }
+}
+
+/****************************************************************************
  Function
     SPIOperate_SPI1_Send8
 
  Description
-   Writes the 8-bit data to the selected SPI Module data register
+   Asserts the device's chip select (if it has one) and writes the 8-bit data
+   to the SPI1 Module data register. CS stays low until a ...Wait send
+   finishes the frame.
+   Note: the number of bits shifted is set by the module's transfer width,
+   not by which Send function is called.
   Does not check if there is room in the buffer.
   Note: separate functions provided for SPI1 & SPI2 in order to speed operation
   and allow the SPI to be run at higher bit rates
 ****************************************************************************/
-void SPIOperate_SPI1_Send8(uint8_t TheData)
+void SPIOperate_SPI1_Send8(SPI_Device_t WhichDevice, uint8_t TheData)
 {
-  // not needed for ME218a Labs
+  assertCS(WhichDevice);
+  SPI1BUF = TheData;
 }
 
 /****************************************************************************
@@ -646,28 +758,34 @@ void SPIOperate_SPI1_Send8(uint8_t TheData)
     SPIOperate_SPI1_Send16
 
  Description
-   Writes the 16-bit data to the SPI1 Module data register
+   Asserts the device's chip select (if it has one) and writes the 16-bit data
+   to the SPI1 Module data register. CS stays low until a ...Wait send
+   finishes the frame.
   Does not check if there is room in the buffer.
   Note: separate functions provided for SPI1 & SPI2 in order to speed operation
   and allow the SPI to be run at higher bit rates
 ****************************************************************************/
-void SPIOperate_SPI1_Send16( uint16_t TheData)
+void SPIOperate_SPI1_Send16(SPI_Device_t WhichDevice, uint16_t TheData)
 {
-    SPI1BUF = TheData;       
+  assertCS(WhichDevice);
+  SPI1BUF = TheData;
 }
 /****************************************************************************
  Function
     SPIOperate_SPI1_Send32
 
  Description
-   Writes the 32-bit data to the selected SPI Module data register
+   Asserts the device's chip select (if it has one) and writes the 32-bit data
+   to the SPI1 Module data register. CS stays low until a ...Wait send
+   finishes the frame.
   Does not check if there is room in the buffer.
   Note: separate functions provided for SPI1 & SPI2 in order to speed operation
   and allow the SPI to be run at higher bit rates
 ****************************************************************************/
-void SPIOperate_SPI1_Send32(uint32_t TheData)
+void SPIOperate_SPI1_Send32(SPI_Device_t WhichDevice, uint32_t TheData)
 {
-  // not needed for ME218a Labs
+  assertCS(WhichDevice);
+  SPI1BUF = TheData;
 }
 
 /****************************************************************************
@@ -675,17 +793,20 @@ void SPIOperate_SPI1_Send32(uint32_t TheData)
     SPIOperate_SPI1_Send8Wait
 
  Description
-   Writes the 8-bit data to the selected SPI Module data register and waits
-   for the SS line to rise. NOTE: this is blocking code and should only be 
-   used when the bit-time on the SPI is sufficiently fast so as need to wait
-   less than 200 micro-seconds to complete.  
+   Sends the 8-bit data to the device, waits for the transfer to complete
+   (SPI1 status register), then releases the device's chip select.
+   Works for SPI_DEVICE_NONE (no CS): returns once the last bit is out.
+   NOTE: this is blocking code and should only be used when the bit-time on
+   the SPI is sufficiently fast so as need to wait less than 200
+   micro-seconds to complete.
    Does not check if there is room in the buffer.
   Note: separate functions provided for SPI1 & SPI2 in order to speed operation
   and allow the SPI to be run at higher bit rates
 ****************************************************************************/
-void SPIOperate_SPI1_Send8Wait(uint8_t TheData)
+void SPIOperate_SPI1_Send8Wait(SPI_Device_t WhichDevice, uint8_t TheData)
 {
-  // not needed for ME218a Labs
+  SPIOperate_SPI1_Send8(WhichDevice, TheData);
+  finishSPI1Transfer(WhichDevice);
 }
 
 /****************************************************************************
@@ -693,41 +814,40 @@ void SPIOperate_SPI1_Send8Wait(uint8_t TheData)
     SPIOperate_SPI1_Send16Wait
 
   Description
-    Writes the 16-bit data to the SPI1 Module data register and waits
-    for the SS1 line to rise. NOTE: this is blocking code and should only be 
-    used when the bit-time on the SPI is sufficiently fast so as need to wait
-    less than 200 micro-seconds to complete.
+    Sends the 16-bit data to the device, waits for the transfer to complete
+    (SPI1 status register), then releases the device's chip select.
+    Works for SPI_DEVICE_NONE (no CS): returns once the last bit is out.
+    NOTE: this is blocking code and should only be used when the bit-time on
+    the SPI is sufficiently fast so as need to wait less than 200
+    micro-seconds to complete.
     Does not check if there is room in the buffer.
   Note: separate functions provided for SPI1 & SPI2 in order to speed operation
   and allow the SPI to be run at higher bit rates
 ****************************************************************************/
-void SPIOperate_SPI1_Send16Wait( uint16_t TheData)
+void SPIOperate_SPI1_Send16Wait(SPI_Device_t WhichDevice, uint16_t TheData)
 {
-  bool SS1_risen = false; // initialize flag
-
-  SPIOperate_SPI1_Send16(TheData); // send the data
-
-  while(!SS1_risen){
-    SS1_risen = SPIOperate_HasSS1_Risen();
-  }
-
+  SPIOperate_SPI1_Send16(WhichDevice, TheData);
+  finishSPI1Transfer(WhichDevice);
 }
 /****************************************************************************
  Function
     SPIOperate_SPI1_Send32Wait
 
  Description
-   Writes the 32-bit data to the selected SPI Module data register and waits
-   for the SS line to rise. NOTE: this is blocking code and should only be 
-   used when the bit-time on the SPI is sufficiently fast so as need to wait
-   less than 200 micro-seconds to complete.
+   Sends the 32-bit data to the device, waits for the transfer to complete
+   (SPI1 status register), then releases the device's chip select.
+   Works for SPI_DEVICE_NONE (no CS): returns once the last bit is out.
+   NOTE: this is blocking code and should only be used when the bit-time on
+   the SPI is sufficiently fast so as need to wait less than 200
+   micro-seconds to complete.
   Does not check if there is room in the buffer.
   Note: separate functions provided for SPI1 & SPI2 in order to speed operation
   and allow the SPI to be run at higher bit rates
 ****************************************************************************/
-void SPIOperate_SPI1_Send32Wait(uint32_t TheData)
+void SPIOperate_SPI1_Send32Wait(SPI_Device_t WhichDevice, uint32_t TheData)
 {
-  // not needed for ME218a Labs
+  SPIOperate_SPI1_Send32(WhichDevice, TheData);
+  finishSPI1Transfer(WhichDevice);
 }
 /****************************************************************************
  Function

@@ -279,9 +279,9 @@ static void sendCmd( uint16_t Cmd2Send )
     uint8_t index;
     for (index = 0; index <= (NumModules-2); index++)
     {
-        SPIOperate_SPI1_Send16( Cmd2Send );
+        SPIOperate_SPI1_Send16(SPI_DEVICE_DISPLAY, Cmd2Send);
     }
-    SPIOperate_SPI1_Send16Wait(  Cmd2Send );
+    SPIOperate_SPI1_Send16Wait(SPI_DEVICE_DISPLAY, Cmd2Send);
 }
 
 /****************************************************************************
@@ -300,12 +300,13 @@ static void sendRow( uint8_t RowNum, DM_Row_t RowData )
     // loop through, sending the first 3 values as fast as possible
     for (index = 0; index <= (NumModules-2); index++)
     {
-        SPIOperate_SPI1_Send16( ((((uint16_t)RowNum+1)<<8) | 
+        SPIOperate_SPI1_Send16(SPI_DEVICE_DISPLAY,
+                              ((((uint16_t)RowNum+1)<<8) |
                               BitReverseTable256[(RowData.ByBytes[index])]));
     }
-    // then send the final byte and wait for the SS line to rise
-    SPIOperate_SPI1_Send16Wait( 
-                          ((((uint16_t)RowNum+1)<<8) | 
+    // then send the final byte, wait for it to finish, and release CS
+    SPIOperate_SPI1_Send16Wait(SPI_DEVICE_DISPLAY,
+                          ((((uint16_t)RowNum+1)<<8) |
                               BitReverseTable256[(RowData.ByBytes[index])]));
 }
 

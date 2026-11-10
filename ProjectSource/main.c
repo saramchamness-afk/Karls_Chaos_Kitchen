@@ -25,7 +25,7 @@ void main(void)
   _HW_PIC32Init(); // basic PIC hardware init
   // Your hardware initialization function calls go here
   
-   // set up SPI
+  // set up SPI
   SPISetup_BasicConfig(SPI_SPI1);
   SPISetup_SetLeader(SPI_SPI1, SPI_SMP_MID);
   SPISetEnhancedBuffer(SPI_SPI1, true);
@@ -33,7 +33,8 @@ void main(void)
   SPISetup_SetActiveEdge(SPI_SPI1, SPI_SECOND_EDGE);
   SPISetup_SetXferWidth(SPI_SPI1, SPI_16BIT);
   SPISetup_SetBitTime(SPI_SPI1, 10000); // 100 kHz bit clock (10,000 ns period)
-  SPISetup_MapSSOutput(SPI_SPI1, SPI_RPA0);
+  SPISetup_MapSSOutput(SPI_SPI1, SPI_NO_PIN);
+  SPISetup_AssignDevice(SPI_DEVICE_DISPLAY, SPI_RPA0);
   SPISetup_MapSDOutput(SPI_SPI1, SPI_RPA1);
 
   // enable SPI
