@@ -5,8 +5,8 @@
 
  ****************************************************************************/
 
-#ifndef LED_SERVICE_H
-#define LED_SERVICE_H
+#ifndef BTN_SERVICE_H
+#define BTN_SERVICE_H
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -15,9 +15,9 @@
 #include "ES_Port.h"                // needed for definition of REENTRANT
 // Public Function Prototypes
 
-bool InitLED_Service(uint8_t Priority);
-bool PostLED_Service(ES_Event_t ThisEvent);
-ES_Event_t RunLED_Service(ES_Event_t ThisEvent);
+bool InitBTN_Service(uint8_t Priority);
+bool PostBTN_Service(ES_Event_t ThisEvent);
+ES_Event_t RunBTN_Service(ES_Event_t ThisEvent);
 
 #endif /* ServTemplate_H */
 

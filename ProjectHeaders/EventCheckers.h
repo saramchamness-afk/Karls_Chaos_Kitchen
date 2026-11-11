@@ -21,6 +21,8 @@
 
 // prototypes for event checkers
 
+void InitEventCheckers(void);
 bool Check4Keystroke(void);
+bool CheckWelcomeButton(void);
 
 #endif /* EventCheckers_H */

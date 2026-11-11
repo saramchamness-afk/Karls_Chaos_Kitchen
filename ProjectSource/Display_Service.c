@@ -1,6 +1,6 @@
 /****************************************************************************
  Module
-   LED_Service.c
+   Display_Service.c
 
  Revision
    1.0.1
@@ -27,7 +27,7 @@
 ****************************************************************************/
 /*----------------------------- Include Files -----------------------------*/
 // This module
-#include "../ProjectHeaders/LED_Service.h"
+#include "../ProjectHeaders/Display_Service.h"
 
 // debugging printf()
 
@@ -61,7 +61,7 @@
 typedef enum {
   Idle,
   UpdatingDisplay
-} LEDState_t; // define states for this service
+} DisplayState_t; // define states for this service
 
 //#define TEST_INT_POST
 //#define BLINK LED
@@ -82,12 +82,12 @@ static void StartTMR2(void);
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
 // state variable
-static LEDState_t LEDState;
+static DisplayState_t DisplayState;
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
  Function
-     InitLED_Service
+     InitDisplay_Service
 
  Parameters
      uint8_t : the priorty of this service
@@ -103,18 +103,18 @@ static LEDState_t LEDState;
  Author
      J. Edward Carryer, 01/16/12, 10:00
 ****************************************************************************/
-bool InitLED_Service(uint8_t Priority)
+bool InitDisplay_Service(uint8_t Priority)
 {
   ES_Event_t ThisEvent;
 
   MyPriority = Priority;
 
   // When doing testing, it is useful to announce just which program is running.
-  puts("\rInitializing the LED Service \r");
+  puts("\rInitializing the Display Service \r");
   DB_printf( "\n\r\n");
 
-  // initialize LEDState
-  LEDState = Idle;
+  // initialize DisplayState
+  DisplayState = Idle;
 
   /********************************************
    in here you write your initialization code
@@ -134,7 +134,7 @@ bool InitLED_Service(uint8_t Priority)
 
 /****************************************************************************
  Function
-     PostLED_Service
+     PostDisplay_Service
 
  Parameters
      ES_Event ThisEvent, the event to post to the queue
@@ -149,14 +149,14 @@ bool InitLED_Service(uint8_t Priority)
  Author
      J. Edward Carryer, 10/23/11, 19:25
 ****************************************************************************/
-bool PostLED_Service(ES_Event_t ThisEvent)
+bool PostDisplay_Service(ES_Event_t ThisEvent)
 {
   return ES_PostToService(MyPriority, ThisEvent);
 }
 
 /****************************************************************************
  Function
-    RunLED_Service
+    RunDisplay_Service
 
  Parameters
    ES_Event : the event to process
@@ -171,7 +171,7 @@ bool PostLED_Service(ES_Event_t ThisEvent)
  Author
    J. Edward Carryer, 01/15/12, 15:23
 ****************************************************************************/
-ES_Event_t RunLED_Service(ES_Event_t ThisEvent)
+ES_Event_t RunDisplay_Service(ES_Event_t ThisEvent)
 {
   ES_Event_t ReturnEvent;
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
@@ -179,7 +179,7 @@ ES_Event_t RunLED_Service(ES_Event_t ThisEvent)
 #ifdef _INCLUDE_BYTE_DEBUG_
   _HW_ByteDebug_SetValueWithStrobe( ENTER_RUN );
 #endif  
-  switch (LEDState)
+  switch (DisplayState)
   {
     case Idle:
     {
@@ -187,9 +187,9 @@ ES_Event_t RunLED_Service(ES_Event_t ThisEvent)
         DM_ScrollDisplayBuffer(COL_PER_CHAR); // scroll buffer 4 columns
         DM_AddChar2DisplayBuffer(ThisEvent.EventParam); // add character to buffer
         DM_TakeDisplayUpdateStep(); // take first display update step
-        LEDState = UpdatingDisplay;
+        DisplayState = UpdatingDisplay;
         ThisEvent.EventType = ES_CONTINUE;
-        PostLED_Service(ThisEvent);
+        PostDisplay_Service(ThisEvent);
       }
     }
     break;
@@ -198,13 +198,13 @@ ES_Event_t RunLED_Service(ES_Event_t ThisEvent)
       if(ThisEvent.EventType == ES_CONTINUE)
       {
         if(DM_TakeDisplayUpdateStep() == true){
-          LEDState = Idle;
+          DisplayState = Idle;
           ThisEvent.EventType = ES_UPDATE_COMPLETE;
-          PostLED_Service(ThisEvent);
+          PostDisplay_Service(ThisEvent);
         }
         else{
           ThisEvent.EventType = ES_CONTINUE;
-          PostLED_Service(ThisEvent);
+          PostDisplay_Service(ThisEvent);
         }
       }
     }

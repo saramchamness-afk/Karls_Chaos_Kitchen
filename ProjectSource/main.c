@@ -15,7 +15,10 @@
 #include "ES_Framework.h"
 #include "ES_Port.h"
 #include "PIC32_SPI_HAL.h"
+#include "BTN_HAL.h"
 #include "DM_Display.h"
+#include "LED_HAL.h"
+#include "EventCheckers.h"
 
 
 void main(void)
@@ -33,9 +36,11 @@ void main(void)
   SPISetup_SetActiveEdge(SPI_SPI1, SPI_SECOND_EDGE);
   SPISetup_SetXferWidth(SPI_SPI1, SPI_16BIT);
   SPISetup_SetBitTime(SPI_SPI1, 10000); // 100 kHz bit clock (10,000 ns period)
-  SPISetup_MapSSOutput(SPI_SPI1, SPI_NO_PIN);
-  SPISetup_AssignDeviceCSPin(SPI_DEVICE_DISPLAY, SPI_RPA0);
-  SPISetup_MapSDOutput(SPI_SPI1, SPI_RPA1);
+  SPISetup_MapSSOutput(SPI_SPI1, SPI_NO_PIN);          // hardware SS off: software CS
+  SPISetup_AssignDeviceCSPin(SPI_DEVICE_DISPLAY, SPI_RPA0);  // display CS on RA0
+  SPISetup_MapSDOutput(SPI_SPI1, SPI_RPA1); // assing A1 to SDO for SPI
+  // Configure latch pin for the LED shift register
+  LatchPin_Config(SPI_RPB10);
 
   // enable SPI
   SPISetup_EnableSPI(SPI_SPI1);
@@ -45,6 +50,10 @@ void main(void)
   while(!DM_init){
       DM_init = DM_TakeInitDisplayStep();
   }
+
+  // initialize button input pins
+  ConfigureButtonInputPin(WELCOME);
+  InitEventCheckers(); // must run after pins are configured
 
   // now initialize the Events and Services Framework and start it running
   ErrorType = ES_Initialize(ES_Timer_RATE_1mS);

@@ -39,6 +39,10 @@
 // include our own prototypes to insure consistency between header &
 // actual functionsdefinition
 #include "EventCheckers.h"
+#include "BTN_HAL.h"
+
+/*---------------------------- Module Variables ---------------------------*/
+static bool  WelcomeButtonLastState;
 
 // This is the event checking function sample. It is not intended to be
 // included in the module. It is only here as a sample to guide you in writing
@@ -88,6 +92,22 @@ bool Check4Lock(void)
 
 /****************************************************************************
  Function
+   InitEventCheckers
+ Parameters
+   None
+ Returns
+   None
+ Description
+   Initializes last state variables for the buttons to allow for rise and
+   fall detection
+****************************************************************************/
+void InitEventCheckers(void)
+{
+  WelcomeButtonLastState = ReadButtonInputPin(WELCOME);
+}
+
+/****************************************************************************
+ Function
    Check4Keystroke
  Parameters
    None
@@ -119,3 +139,47 @@ bool Check4Keystroke(void)
   return false;
 }
 
+/****************************************************************************
+ Function
+   CheckWelcomeButton
+ Parameters
+   None
+ Returns
+   bool: true if a rising or falling edge on the welcome button was detected & posted
+ Description
+   checks for a rising or falling edge on the welcome button, if detected,
+   retrieves the key and posts an ES_RISE or ES_FALL event to BTN_Service
+ Notes
+
+ Author
+   J. Edward Carryer, 08/06/13, 13:48
+****************************************************************************/
+bool CheckWelcomeButton(void)
+{
+  bool WelcomeButtonCurrentState;
+  bool ReturnVal = false;
+
+  WelcomeButtonCurrentState = ReadButtonInputPin(WELCOME);
+  if ((WelcomeButtonCurrentState != WelcomeButtonLastState) && (WelcomeButtonCurrentState == PIN_HI)) // check for pin high AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_RISE;
+    ThisEvent.EventParam  = WELCOME;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+  else if ((WelcomeButtonCurrentState != WelcomeButtonLastState) && (WelcomeButtonCurrentState == PIN_LO)) // check for pin low AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_FALL;
+    ThisEvent.EventParam  = WELCOME;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+
+  WelcomeButtonLastState = WelcomeButtonCurrentState; // update the state for next time
+
+  return ReturnVal;
+}

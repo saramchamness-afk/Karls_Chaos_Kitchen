@@ -29,7 +29,8 @@
                     "../../../FrameworkHeaders",
                     "../../../ProjectHeaders",
                     "TemplateFSM.h",
-                    "LED_HAL.h"
+                    "LED_HAL.h",
+                    "BTN_HAL.h"
                 ]
             }
         },
