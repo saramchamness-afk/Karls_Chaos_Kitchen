@@ -178,7 +178,7 @@ bool PostMSG_Service(ES_Event_t ThisEvent)
 ****************************************************************************/
 ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
 {
-  ES_Event_t ReturnEvent;
+  /* ES_Event_t ReturnEvent;
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
 
 #ifdef _INCLUDE_BYTE_DEBUG_
@@ -218,7 +218,7 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
      break;
   }
 
-  return ReturnEvent;
+  return ReturnEvent; */
 }
 
 /***************************************************************************

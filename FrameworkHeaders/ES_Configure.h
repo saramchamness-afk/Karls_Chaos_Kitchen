@@ -33,7 +33,7 @@
 /****************************************************************************/
 // This macro determines that nuber of services that are *actually* used in
 // a particular application. It will vary in value from 1 to MAX_NUM_SERVICES
-#define NUM_SERVICES 3 //1
+#define NUM_SERVICES 4
 
 /****************************************************************************/
 // These are the definitions for Service 0, the lowest priority service.
@@ -57,11 +57,11 @@
 // These are the definitions for Service 1
 #if NUM_SERVICES > 1
 // the header file with the public function prototypes
-#define SERV_1_HEADER "LED_Service.h"
+#define SERV_1_HEADER "Display_Service.h"
 // the name of the Init function
-#define SERV_1_INIT InitLED_Service
+#define SERV_1_INIT InitDisplay_Service
 // the name of the run function
-#define SERV_1_RUN RunLED_Service
+#define SERV_1_RUN RunDisplay_Service
 // How big should this services Queue be?
 #define SERV_1_QUEUE_SIZE 3
 #endif
@@ -70,24 +70,24 @@
 // These are the definitions for Service 2
 #if NUM_SERVICES > 2
 // the header file with the public function prototypes
-#define SERV_2_HEADER "MSG_Service.h"
+#define SERV_2_HEADER "BTN_Service.h"
 // the name of the Init function
-#define SERV_2_INIT InitMSG_Service
+#define SERV_2_INIT InitBTN_Service
 // the name of the run function
-#define SERV_2_RUN RunMSG_Service
+#define SERV_2_RUN RunBTN_Service
 // How big should this services Queue be?
-#define SERV_2_QUEUE_SIZE 3
+#define SERV_2_QUEUE_SIZE 5
 #endif
 
 /****************************************************************************/
 // These are the definitions for Service 3
 #if NUM_SERVICES > 3
 // the header file with the public function prototypes
-#define SERV_3_HEADER "TestHarnessService3.h"
+#define SERV_3_HEADER "FSM.h"
 // the name of the Init function
-#define SERV_3_INIT InitTestHarnessService3
+#define SERV_3_INIT InitFSM
 // the name of the run function
-#define SERV_3_RUN RunTestHarnessService3
+#define SERV_3_RUN RunFSM
 // How big should this services Queue be?
 #define SERV_3_QUEUE_SIZE 3
 #endif
@@ -262,8 +262,8 @@ typedef enum
   ES_NEW_KEY,               /* signals a new key received from terminal */
   ES_CONTINUE,              /* tells service to continue, or run the service again */
   ES_UPDATE_COMPLETE,       /* signals the display has finished updating */
-  ES_LOCK,
-  ES_UNLOCK,
+  ES_BTN_RISE,
+  ES_BTN_FALL,
   ES_ENTRY,                 /* used as example in HSMTemplate, adding here for successful CMake */
   ES_ENTRY_HISTORY,         /* example in HSMTemplate */
   ES_EXIT                   /* example in HSMTemplate */
@@ -278,10 +278,10 @@ typedef enum
 #define DIST_LIST0 PostTestHarnessService0, PostTestHarnessService0
 #endif
 #if NUM_DIST_LISTS > 1
-#define DIST_LIST1 PostLED_Service, PostLED_Service
+#define DIST_LIST1 PostDisplay_Service
 #endif
 #if NUM_DIST_LISTS > 2
-#define DIST_LIST2 PostMSG_Service, PostMSG_Service
+#define DIST_LIST2 PostBTN_Service
 #endif
 #if NUM_DIST_LISTS > 3
 #define DIST_LIST3 PostTemplateFSM
@@ -301,7 +301,8 @@ typedef enum
 
 /****************************************************************************/
 // This is the list of event checking functions
-#define EVENT_CHECK_LIST Check4Keystroke
+#define EVENT_CHECK_LIST Check4Keystroke, CheckWelcomeButton, CheckRedButton, \
+  CheckYellowButton, CheckGreenButton
 
 /****************************************************************************/
 // These are the definitions for the post functions to be executed when the
@@ -321,21 +322,24 @@ typedef enum
 #define TIMER8_RESP_FUNC TIMER_UNUSED
 #define TIMER9_RESP_FUNC TIMER_UNUSED
 #define TIMER10_RESP_FUNC TIMER_UNUSED
-#define TIMER11_RESP_FUNC TIMER_UNUSED
-#define TIMER12_RESP_FUNC TIMER_UNUSED
-#define TIMER13_RESP_FUNC TIMER_UNUSED
-#define TIMER14_RESP_FUNC PostMSG_Service
+#define TIMER11_RESP_FUNC PostBTN_Service
+#define TIMER12_RESP_FUNC PostBTN_Service
+#define TIMER13_RESP_FUNC PostBTN_Service
+#define TIMER14_RESP_FUNC PostBTN_Service
 #define TIMER15_RESP_FUNC PostTestHarnessService0
 
 /****************************************************************************/
-// Give the timer numbers symbolc names to make it easier to move them
+// Give the timer numbers symbolic names to make it easier to move them
 // to different timers if the need arises. Keep these definitions close to the
 // definitions for the response functions to make it easier to check that
 // the timer number matches where the timer event will be routed
 // These symbolic names should be changed to be relevant to your application
 
 #define SERVICE0_TIMER 15
-#define MSG_SERVICE_TIMER 14
+#define GRN_BTN_TIMER 14
+#define YEL_BTN_TIMER 13
+#define RED_BTN_TIMER 12
+#define WELCOME_BTN_TIMER 11
 
 
 #endif /* ES_CONFIGURE_H */

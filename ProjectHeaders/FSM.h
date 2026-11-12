@@ -5,27 +5,27 @@
 
  ****************************************************************************/
 
-#ifndef FSMTemplate_H
-#define FSMTemplate_H
+#ifndef FSM_H
+#define FSM_H
 
 // Event Definitions
 #include "ES_Configure.h" /* gets us event definitions */
+#include "ES_Events.h"
 #include "ES_Types.h"     /* gets bool type for returns */
 
 // typedefs for the states
 // State definitions for use with the query function
 typedef enum
 {
-  InitPState, UnlockWaiting, _1UnlockPress,
-  _2UnlockPresses, Locked
-}TemplateState_t;
+  InitPState, ButtonUp, ButtonDown
+}State_t;
 
 // Public Function Prototypes
 
-bool InitTemplateFSM(uint8_t Priority);
-bool PostTemplateFSM(ES_Event_t ThisEvent);
-ES_Event_t RunTemplateFSM(ES_Event_t ThisEvent);
-TemplateState_t QueryTemplateSM(void);
+bool InitFSM(uint8_t Priority);
+bool PostFSM(ES_Event_t ThisEvent);
+ES_Event_t RunFSM(ES_Event_t ThisEvent);
+State_t QuerySM(void);
 
-#endif /* FSMTemplate_H */
+#endif /* FSM_H */
 

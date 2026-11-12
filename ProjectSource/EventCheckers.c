@@ -39,6 +39,13 @@
 // include our own prototypes to insure consistency between header &
 // actual functionsdefinition
 #include "EventCheckers.h"
+#include "BTN_HAL.h"
+
+/*---------------------------- Module Variables ---------------------------*/
+static bool  WelcomeButtonLastState;
+static bool  RedButtonLastState;
+static bool  YellowButtonLastState;
+static bool  GreenButtonLastState;
 
 // This is the event checking function sample. It is not intended to be
 // included in the module. It is only here as a sample to guide you in writing
@@ -88,6 +95,25 @@ bool Check4Lock(void)
 
 /****************************************************************************
  Function
+   InitEventCheckers
+ Parameters
+   None
+ Returns
+   None
+ Description
+   Initializes last state variables for the buttons to allow for rise and
+   fall detection
+****************************************************************************/
+void InitEventCheckers(void)
+{
+  WelcomeButtonLastState = ReadButtonInputPin(WELCOME);
+  RedButtonLastState = ReadButtonInputPin(RED);
+  YellowButtonLastState = ReadButtonInputPin(YEL);
+  GreenButtonLastState = ReadButtonInputPin(GRN);
+}
+
+/****************************************************************************
+ Function
    Check4Keystroke
  Parameters
    None
@@ -119,3 +145,181 @@ bool Check4Keystroke(void)
   return false;
 }
 
+/****************************************************************************
+ Function
+   CheckWelcomeButton
+ Parameters
+   None
+ Returns
+   bool: true if a rising or falling edge on the welcome button was detected & posted
+ Description
+   checks for a rising or falling edge on the welcome button, if detected,
+   retrieves the key and posts an ES_RISE or ES_FALL event to BTN_Service
+ Notes
+
+ Author
+   J. Edward Carryer, 08/06/13, 13:48
+****************************************************************************/
+bool CheckWelcomeButton(void)
+{
+  bool WelcomeButtonCurrentState;
+  bool ReturnVal = false;
+
+  WelcomeButtonCurrentState = ReadButtonInputPin(WELCOME);
+  if ((WelcomeButtonCurrentState != WelcomeButtonLastState) && (WelcomeButtonCurrentState == PIN_HI)) // check for pin high AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_RISE;
+    ThisEvent.EventParam  = WELCOME;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+  else if ((WelcomeButtonCurrentState != WelcomeButtonLastState) && (WelcomeButtonCurrentState == PIN_LO)) // check for pin low AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_FALL;
+    ThisEvent.EventParam  = WELCOME;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+  WelcomeButtonLastState = WelcomeButtonCurrentState; // update the state for next time
+
+  return ReturnVal;
+}
+
+
+/****************************************************************************
+ Function
+   CheckRedButton
+ Parameters
+   None
+ Returns
+   bool: true if a rising or falling edge on the red button was detected & posted
+ Description
+   checks for a rising or falling edge on the red button, if detected,
+   retrieves the key and posts an ES_RISE or ES_FALL event to BTN_Service
+ Notes
+
+ Author
+   J. Edward Carryer, 08/06/13, 13:48
+****************************************************************************/
+bool CheckRedButton(void)
+{
+  bool RedButtonCurrentState;
+  bool ReturnVal = false;
+
+  RedButtonCurrentState = ReadButtonInputPin(RED);
+  if ((RedButtonCurrentState != RedButtonLastState) && (RedButtonCurrentState == PIN_HI)) // check for pin high AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_RISE;
+    ThisEvent.EventParam  = RED;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+  else if ((RedButtonCurrentState != RedButtonLastState) && (RedButtonCurrentState == PIN_LO)) // check for pin low AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_FALL;
+    ThisEvent.EventParam  = RED;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+  RedButtonLastState = RedButtonCurrentState; // update the state for next time
+
+  return ReturnVal;
+}
+
+
+/****************************************************************************
+ Function
+   CheckYellowButton
+ Parameters
+   None
+ Returns
+   bool: true if a rising or falling edge on the yellow button was detected & posted
+ Description
+   checks for a rising or falling edge on the yellow button, if detected,
+   retrieves the key and posts an ES_RISE or ES_FALL event to BTN_Service
+ Notes
+
+ Author
+   J. Edward Carryer, 08/06/13, 13:48
+****************************************************************************/
+bool CheckYellowButton(void)
+{
+  bool YellowButtonCurrentState;
+  bool ReturnVal = false;
+
+  YellowButtonCurrentState = ReadButtonInputPin(YEL);
+  if ((YellowButtonCurrentState != YellowButtonLastState) && (YellowButtonCurrentState == PIN_HI)) // check for pin high AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_RISE;
+    ThisEvent.EventParam  = YEL;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+  else if ((YellowButtonCurrentState != YellowButtonLastState) && (YellowButtonCurrentState == PIN_LO)) // check for pin low AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_FALL;
+    ThisEvent.EventParam  = YEL;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+  YellowButtonLastState = YellowButtonCurrentState; // update the state for next time
+
+  return ReturnVal;
+}
+
+
+/****************************************************************************
+ Function
+   CheckGreenButton
+ Parameters
+   None
+ Returns
+   bool: true if a rising or falling edge on the green button was detected & posted
+ Description
+   checks for a rising or falling edge on the green button, if detected,
+   retrieves the key and posts an ES_RISE or ES_FALL event to BTN_Service
+ Notes
+
+ Author
+   J. Edward Carryer, 08/06/13, 13:48
+****************************************************************************/
+bool CheckGreenButton(void)
+{
+  bool GreenButtonCurrentState;
+  bool ReturnVal = false;
+
+  GreenButtonCurrentState = ReadButtonInputPin(GRN);
+  if ((GreenButtonCurrentState != GreenButtonLastState) && (GreenButtonCurrentState == PIN_HI)) // check for pin high AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_RISE;
+    ThisEvent.EventParam  = GRN;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+  else if ((GreenButtonCurrentState != GreenButtonLastState) && (GreenButtonCurrentState == PIN_LO)) // check for pin low AND different from last time
+  {
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType   = ES_BTN_FALL;
+    ThisEvent.EventParam  = GRN;
+    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    ReturnVal = true;
+  }
+
+  GreenButtonLastState = GreenButtonCurrentState; // update the state for next time
+
+  return ReturnVal;
+}

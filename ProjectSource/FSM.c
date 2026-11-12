@@ -1,6 +1,6 @@
 /****************************************************************************
  Module
-   TemplateFSM.c
+   FSM.c
 
  Revision
    1.0.1
@@ -25,7 +25,12 @@
 */
 #include "ES_Configure.h"
 #include "ES_Framework.h"
-#include "TemplateFSM.h"
+#include "FSM.h"
+#include "BTN_HAL.h"
+#include "BTN_Service.h"
+#include "DM_Display.h"
+#include "LED_HAL.h"
+#include "PIC32_SPI_HAL.h"
 
 /*----------------------------- Module Defines ----------------------------*/
 
@@ -37,7 +42,11 @@
 /*---------------------------- Module Variables ---------------------------*/
 // everybody needs a state variable, you may need others as well.
 // type of state variable should match htat of enum in header file
-static TemplateState_t CurrentState;
+static State_t CurrentState;
+
+// the button that caused the transition into ButtonDown; only its release
+// will take us back to ButtonUp, so other buttons are ignored while held
+static uint16_t ActiveButton;
 
 // with the introduction of Gen2, we need a module level Priority var as well
 static uint8_t MyPriority;
@@ -45,7 +54,7 @@ static uint8_t MyPriority;
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
  Function
-     InitTemplateFSM
+     InitFSM
 
  Parameters
      uint8_t : the priorty of this service
@@ -61,7 +70,7 @@ static uint8_t MyPriority;
  Author
      J. Edward Carryer, 10/23/11, 18:55
 ****************************************************************************/
-bool InitTemplateFSM(uint8_t Priority)
+bool InitFSM(uint8_t Priority)
 {
   ES_Event_t ThisEvent;
 
@@ -82,7 +91,7 @@ bool InitTemplateFSM(uint8_t Priority)
 
 /****************************************************************************
  Function
-     PostTemplateFSM
+     PostFSM
 
  Parameters
      EF_Event_t ThisEvent , the event to post to the queue
@@ -97,14 +106,14 @@ bool InitTemplateFSM(uint8_t Priority)
  Author
      J. Edward Carryer, 10/23/11, 19:25
 ****************************************************************************/
-bool PostTemplateFSM(ES_Event_t ThisEvent)
+bool PostFSM(ES_Event_t ThisEvent)
 {
   return ES_PostToService(MyPriority, ThisEvent);
 }
 
 /****************************************************************************
  Function
-    RunTemplateFSM
+    RunFSM
 
  Parameters
    ES_Event_t : the event to process
@@ -119,7 +128,7 @@ bool PostTemplateFSM(ES_Event_t ThisEvent)
  Author
    J. Edward Carryer, 01/15/12, 15:23
 ****************************************************************************/
-ES_Event_t RunTemplateFSM(ES_Event_t ThisEvent)
+ES_Event_t RunFSM(ES_Event_t ThisEvent)
 {
   ES_Event_t ReturnEvent;
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
@@ -135,19 +144,21 @@ ES_Event_t RunTemplateFSM(ES_Event_t ThisEvent)
         // initial state
 
         // now put the machine into the actual initial state
-        CurrentState = UnlockWaiting;
+        CurrentState = ButtonUp;
       }
     }
     break;
 
-    case UnlockWaiting:        // If current state is state one
+    case ButtonUp:        // If current state is state one
     {
       switch (ThisEvent.EventType)
       {
-        case ES_LOCK:  //If event is event one
+        case ES_BTN_FALL:  //If event is event one
 
         {   // Execute action function for state one : event one
-          CurrentState = Locked;  //Decide what the next state will be
+          ActiveButton = ThisEvent.EventParam; // remember which button is held
+          LED_ON(ActiveButton+3);
+          CurrentState = ButtonDown;  //Decide what the next state will be
         }
         break;
 
@@ -157,6 +168,30 @@ ES_Event_t RunTemplateFSM(ES_Event_t ThisEvent)
       }  // end switch on CurrentEvent
     }
     break;
+
+    case ButtonDown:        // If current state is state one
+    {
+      switch (ThisEvent.EventType)
+      {
+        case ES_BTN_RISE:  //If event is event one
+
+        {   // only the release of the held button ends ButtonDown;
+            // releases of any other button are ignored
+          if (ThisEvent.EventParam == ActiveButton)
+          {
+            LED_OFF(ActiveButton+3);
+            CurrentState = ButtonUp;  //Decide what the next state will be
+          }
+        }
+        break;
+
+        // repeat cases as required for relevant events
+        default:
+          ;
+      }  // end switch on CurrentEvent
+    }
+    break;
+
     // repeat state pattern as required for other states
     default:
       ;
@@ -166,22 +201,22 @@ ES_Event_t RunTemplateFSM(ES_Event_t ThisEvent)
 
 /****************************************************************************
  Function
-     QueryTemplateSM
+     QuerySM
 
  Parameters
      None
 
  Returns
-     TemplateState_t The current state of the Template state machine
+     State_t The current state of the state machine
 
  Description
-     returns the current state of the Template state machine
+     returns the current state of the state machine
  Notes
 
  Author
      J. Edward Carryer, 10/23/11, 19:21
 ****************************************************************************/
-TemplateState_t QueryTemplateFSM(void)
+State_t QuerySM(void)
 {
   return CurrentState;
 }
