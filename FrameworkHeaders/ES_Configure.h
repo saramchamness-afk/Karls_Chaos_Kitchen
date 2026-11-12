@@ -76,7 +76,7 @@
 // the name of the run function
 #define SERV_2_RUN RunBTN_Service
 // How big should this services Queue be?
-#define SERV_2_QUEUE_SIZE 3
+#define SERV_2_QUEUE_SIZE 5
 #endif
 
 /****************************************************************************/
@@ -301,7 +301,8 @@ typedef enum
 
 /****************************************************************************/
 // This is the list of event checking functions
-#define EVENT_CHECK_LIST Check4Keystroke, CheckWelcomeButton
+#define EVENT_CHECK_LIST Check4Keystroke, CheckWelcomeButton, CheckRedButton, \
+  CheckYellowButton, CheckGreenButton
 
 /****************************************************************************/
 // These are the definitions for the post functions to be executed when the
@@ -321,9 +322,9 @@ typedef enum
 #define TIMER8_RESP_FUNC TIMER_UNUSED
 #define TIMER9_RESP_FUNC TIMER_UNUSED
 #define TIMER10_RESP_FUNC TIMER_UNUSED
-#define TIMER11_RESP_FUNC TIMER_UNUSED
-#define TIMER12_RESP_FUNC TIMER_UNUSED
-#define TIMER13_RESP_FUNC TIMER_UNUSED
+#define TIMER11_RESP_FUNC PostBTN_Service
+#define TIMER12_RESP_FUNC PostBTN_Service
+#define TIMER13_RESP_FUNC PostBTN_Service
 #define TIMER14_RESP_FUNC PostBTN_Service
 #define TIMER15_RESP_FUNC PostTestHarnessService0
 
@@ -335,7 +336,10 @@ typedef enum
 // These symbolic names should be changed to be relevant to your application
 
 #define SERVICE0_TIMER 15
-#define BTN_SERVICE_TIMER 14
+#define GRN_BTN_TIMER 14
+#define YEL_BTN_TIMER 13
+#define RED_BTN_TIMER 12
+#define WELCOME_BTN_TIMER 11
 
 
 #endif /* ES_CONFIGURE_H */

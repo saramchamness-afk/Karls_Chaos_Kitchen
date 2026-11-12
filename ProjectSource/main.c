@@ -53,6 +53,9 @@ void main(void)
 
   // initialize button input pins
   ConfigureButtonInputPin(WELCOME);
+  ConfigureButtonInputPin(RED);
+  ConfigureButtonInputPin(YEL);
+  ConfigureButtonInputPin(GRN);
   InitEventCheckers(); // must run after pins are configured
 
   // now initialize the Events and Services Framework and start it running

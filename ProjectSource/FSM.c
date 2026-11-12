@@ -44,6 +44,10 @@
 // type of state variable should match htat of enum in header file
 static State_t CurrentState;
 
+// the button that caused the transition into ButtonDown; only its release
+// will take us back to ButtonUp, so other buttons are ignored while held
+static uint16_t ActiveButton;
+
 // with the introduction of Gen2, we need a module level Priority var as well
 static uint8_t MyPriority;
 
@@ -152,7 +156,8 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         case ES_BTN_FALL:  //If event is event one
 
         {   // Execute action function for state one : event one
-          LED_ON(ThisEvent.EventParam+3);
+          ActiveButton = ThisEvent.EventParam; // remember which button is held
+          LED_ON(ActiveButton+3);
           CurrentState = ButtonDown;  //Decide what the next state will be
         }
         break;
@@ -170,9 +175,13 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
       {
         case ES_BTN_RISE:  //If event is event one
 
-        {   // Execute action function for state one : event one
-          LED_OFF(ThisEvent.EventParam+3);
-          CurrentState = ButtonUp;  //Decide what the next state will be
+        {   // only the release of the held button ends ButtonDown;
+            // releases of any other button are ignored
+          if (ThisEvent.EventParam == ActiveButton)
+          {
+            LED_OFF(ActiveButton+3);
+            CurrentState = ButtonUp;  //Decide what the next state will be
+          }
         }
         break;
 

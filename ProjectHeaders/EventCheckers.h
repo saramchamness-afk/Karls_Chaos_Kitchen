@@ -24,5 +24,8 @@
 void InitEventCheckers(void);
 bool Check4Keystroke(void);
 bool CheckWelcomeButton(void);
+bool CheckRedButton(void);
+bool CheckYellowButton(void);
+bool CheckGreenButton(void);
 
 #endif /* EventCheckers_H */

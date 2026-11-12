@@ -49,6 +49,9 @@
 #define ENTER_RUN      ((MyPriority<<3)|1)
 #define ENTER_TIMEOUT  ((MyPriority<<3)|2)
 
+#define NUM_BUTTONS 4
+#define BTN_TIMER_BASE WELCOME_BTN_TIMER
+
 typedef enum{
   Waiting,
   DebounceFall,
@@ -71,8 +74,7 @@ static void StartTMR2(void);
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
-// state variable
-static ButtonState_t ButtonState;
+static ButtonState_t ButtonState[NUM_BUTTONS]; // state variable array
 // int MSG_index;
 // bool MSG_done;
 // char MSG_buf[] = "For it is by grace you have been saved, through faith, and this is not from yourselves, it is the gift of God.";
@@ -98,7 +100,6 @@ static ButtonState_t ButtonState;
 ****************************************************************************/
 bool InitBTN_Service(uint8_t Priority)
 {
-  ES_Event_t ThisEvent;
 
   MyPriority = Priority;
 
@@ -128,7 +129,7 @@ bool InitBTN_Service(uint8_t Priority)
     return false;
   } */
 
-  ButtonState = Waiting;
+  for(uint8_t i=0; i < NUM_BUTTONS; i++){ButtonState[i] = Waiting;}
   return true;
 }
 
@@ -173,28 +174,38 @@ bool PostBTN_Service(ES_Event_t ThisEvent)
 ****************************************************************************/
 ES_Event_t RunBTN_Service(ES_Event_t ThisEvent)
 {
-  ES_Event_t ReturnEvent;
-  ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
+  ES_Event_t ReturnEvent = { ES_NO_EVENT, 0}; // assume no errors
+  Button_t btn;
 
-  switch (ButtonState)
+  if (ThisEvent.EventType == ES_TIMEOUT)
+  {
+    if (ThisEvent.EventParam < BTN_TIMER_BASE || ThisEvent.EventParam >= BTN_TIMER_BASE + NUM_BUTTONS) return ReturnEvent; // only respond to timeout events for buttons
+    btn = ThisEvent.EventParam - BTN_TIMER_BASE; // translate the button timer number to the button number in the Button_t enum
+  }
+  else if (ThisEvent.EventType == ES_BTN_RISE || ThisEvent.EventType == ES_BTN_FALL) {
+    btn = ThisEvent.EventParam;
+    if (btn >= NUM_BUTTONS) return ReturnEvent;
+  }
+  else {
+    return ReturnEvent;
+  }
+
+  switch (ButtonState[btn])
   {
     case Waiting:
     {
-      // ES_Timer_InitTimer(BTN_SERVICE_TIMER, FIVE_SEC);
-      // puts("BTN Service:");
-      // DB_printf("\rES_INIT received in Service %d\r\n", MyPriority);
       switch (ThisEvent.EventType)
       {
         case ES_BTN_RISE:
         {
-          ES_Timer_InitTimer(BTN_SERVICE_TIMER, DEBOUNCE);
-          ButtonState = DebounceRise;
+          ES_Timer_InitTimer(BTN_TIMER_BASE + btn, DEBOUNCE);
+          ButtonState[btn] = DebounceRise;
         }
         break;
         case ES_BTN_FALL:
         {
-          ES_Timer_InitTimer(BTN_SERVICE_TIMER, DEBOUNCE);
-          ButtonState = DebounceFall;
+          ES_Timer_InitTimer(BTN_TIMER_BASE + btn, DEBOUNCE);
+          ButtonState[btn] = DebounceFall;
         }
         break;
       }
@@ -206,41 +217,33 @@ ES_Event_t RunBTN_Service(ES_Event_t ThisEvent)
       {
         case ES_BTN_RISE:
         {
-          ButtonState = Waiting;
+          ButtonState[btn] = Waiting;
         }
         break;
         case ES_TIMEOUT:
         {
-          if(ThisEvent.EventParam == BTN_SERVICE_TIMER)
-          {
-            ThisEvent.EventType = ES_BTN_FALL;
-            ThisEvent.EventParam = WELCOME;
-            PostFSM(ThisEvent);
-            ButtonState = Waiting;
-          }
+          ES_Event_t Out = { ES_BTN_FALL, btn};
+          PostFSM(Out);
+          ButtonState[btn] = Waiting;
         }
         break;
       }
     }
     break;
-    case DebounceRise:   // re-start timer & announce
+    case DebounceRise:
     {
       switch (ThisEvent.EventType)
       {
         case ES_BTN_FALL:
         {
-          ButtonState = Waiting;
+          ButtonState[btn] = Waiting;
         }
         break;
         case ES_TIMEOUT:
         {
-          if(ThisEvent.EventParam == BTN_SERVICE_TIMER)
-          {
-            ThisEvent.EventType = ES_BTN_RISE;
-            ThisEvent.EventParam = WELCOME;
-            PostFSM(ThisEvent);
-            ButtonState = Waiting;
-          }
+          ES_Event_t Out = { ES_BTN_RISE, btn};
+          PostFSM(Out);
+          ButtonState[btn] = Waiting;
         }
         break;
       }
@@ -250,7 +253,6 @@ ES_Event_t RunBTN_Service(ES_Event_t ThisEvent)
     {}
     break;
   }
-
   return ReturnEvent;
 }
 
