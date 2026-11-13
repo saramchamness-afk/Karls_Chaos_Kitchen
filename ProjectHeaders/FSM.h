@@ -17,7 +17,9 @@
 // State definitions for use with the query function
 typedef enum
 {
-  InitPState, ButtonUp, ButtonDown
+  InitPState, Wait2Start, Wait4NextTopping, NextTopping,
+  Wait4Button, ButtonPress, PotIdle, PotTracking,
+  CheckDecibel, ServoOn, GameComplete
 }State_t;
 
 // Public Function Prototypes

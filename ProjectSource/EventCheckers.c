@@ -154,7 +154,7 @@ bool Check4Keystroke(void)
    bool: true if a rising or falling edge on the welcome button was detected & posted
  Description
    checks for a rising or falling edge on the welcome button, if detected,
-   retrieves the key and posts an ES_RISE or ES_FALL event to BTN_Service
+   retrieves the key and posts an ES_RISE or ES_FALL event to Debounce_Service
  Notes
 
  Author
@@ -171,7 +171,7 @@ bool CheckWelcomeButton(void)
     ES_Event_t ThisEvent;
     ThisEvent.EventType   = ES_BTN_RISE;
     ThisEvent.EventParam  = WELCOME;
-    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    PostDebounce_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
     ReturnVal = true;
   }
 
@@ -180,7 +180,7 @@ bool CheckWelcomeButton(void)
     ES_Event_t ThisEvent;
     ThisEvent.EventType   = ES_BTN_FALL;
     ThisEvent.EventParam  = WELCOME;
-    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    PostDebounce_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
     ReturnVal = true;
   }
 
@@ -199,7 +199,7 @@ bool CheckWelcomeButton(void)
    bool: true if a rising or falling edge on the red button was detected & posted
  Description
    checks for a rising or falling edge on the red button, if detected,
-   retrieves the key and posts an ES_RISE or ES_FALL event to BTN_Service
+   retrieves the key and posts an ES_RISE or ES_FALL event to Debounce_Service
  Notes
 
  Author
@@ -216,7 +216,7 @@ bool CheckRedButton(void)
     ES_Event_t ThisEvent;
     ThisEvent.EventType   = ES_BTN_RISE;
     ThisEvent.EventParam  = RED;
-    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    PostDebounce_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
     ReturnVal = true;
   }
 
@@ -225,7 +225,7 @@ bool CheckRedButton(void)
     ES_Event_t ThisEvent;
     ThisEvent.EventType   = ES_BTN_FALL;
     ThisEvent.EventParam  = RED;
-    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    PostDebounce_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
     ReturnVal = true;
   }
 
@@ -244,7 +244,7 @@ bool CheckRedButton(void)
    bool: true if a rising or falling edge on the yellow button was detected & posted
  Description
    checks for a rising or falling edge on the yellow button, if detected,
-   retrieves the key and posts an ES_RISE or ES_FALL event to BTN_Service
+   retrieves the key and posts an ES_RISE or ES_FALL event to Debounce_Service
  Notes
 
  Author
@@ -261,7 +261,7 @@ bool CheckYellowButton(void)
     ES_Event_t ThisEvent;
     ThisEvent.EventType   = ES_BTN_RISE;
     ThisEvent.EventParam  = YEL;
-    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    PostDebounce_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
     ReturnVal = true;
   }
 
@@ -270,7 +270,7 @@ bool CheckYellowButton(void)
     ES_Event_t ThisEvent;
     ThisEvent.EventType   = ES_BTN_FALL;
     ThisEvent.EventParam  = YEL;
-    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    PostDebounce_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
     ReturnVal = true;
   }
 
@@ -289,7 +289,7 @@ bool CheckYellowButton(void)
    bool: true if a rising or falling edge on the green button was detected & posted
  Description
    checks for a rising or falling edge on the green button, if detected,
-   retrieves the key and posts an ES_RISE or ES_FALL event to BTN_Service
+   retrieves the key and posts an ES_RISE or ES_FALL event to Debounce_Service
  Notes
 
  Author
@@ -306,7 +306,7 @@ bool CheckGreenButton(void)
     ES_Event_t ThisEvent;
     ThisEvent.EventType   = ES_BTN_RISE;
     ThisEvent.EventParam  = GRN;
-    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    PostDebounce_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
     ReturnVal = true;
   }
 
@@ -315,7 +315,7 @@ bool CheckGreenButton(void)
     ES_Event_t ThisEvent;
     ThisEvent.EventType   = ES_BTN_FALL;
     ThisEvent.EventParam  = GRN;
-    PostBTN_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
+    PostDebounce_Service(ThisEvent); // this could be any of the service post functions, ES_PostListx or ES_PostAll functions
     ReturnVal = true;
   }
 

@@ -1,6 +1,6 @@
 /****************************************************************************
  Module
-   BTN_Service.c
+   Debounce_Service.c
 
  Revision
    1.0.1
@@ -16,7 +16,7 @@
 ****************************************************************************/
 /*----------------------------- Include Files -----------------------------*/
 // This module
-#include "../ProjectHeaders/BTN_Service.h"
+#include "../ProjectHeaders/Debounce_Service.h"
 
 // debugging printf()
 
@@ -56,7 +56,7 @@ typedef enum{
   Waiting,
   DebounceFall,
   DebounceRise
-} ButtonState_t;
+} DebounceState_t;
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
@@ -74,7 +74,7 @@ static void StartTMR2(void);
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
-static ButtonState_t ButtonState[NUM_BUTTONS]; // state variable array
+static DebounceState_t DebounceState[NUM_BUTTONS]; // state variable array
 // int MSG_index;
 // bool MSG_done;
 // char MSG_buf[] = "For it is by grace you have been saved, through faith, and this is not from yourselves, it is the gift of God.";
@@ -82,7 +82,7 @@ static ButtonState_t ButtonState[NUM_BUTTONS]; // state variable array
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
  Function
-     InitBTN_Service
+     InitDebounce_Service
 
  Parameters
      uint8_t : the priorty of this service
@@ -98,13 +98,13 @@ static ButtonState_t ButtonState[NUM_BUTTONS]; // state variable array
  Author
      J. Edward Carryer, 01/16/12, 10:00
 ****************************************************************************/
-bool InitBTN_Service(uint8_t Priority)
+bool InitDebounce_Service(uint8_t Priority)
 {
 
   MyPriority = Priority;
 
   // When doing testing, it is useful to announce just which program is running.
-  puts("\rInitializing the BTN Service \r");
+  puts("\rInitializing the Debounce Service \r");
   DB_printf( "\n\r\n");
 
   /********************************************
@@ -129,13 +129,13 @@ bool InitBTN_Service(uint8_t Priority)
     return false;
   } */
 
-  for(uint8_t i=0; i < NUM_BUTTONS; i++){ButtonState[i] = Waiting;}
+  for(uint8_t i=0; i < NUM_BUTTONS; i++){DebounceState[i] = Waiting;}
   return true;
 }
 
 /****************************************************************************
  Function
-     PostBTN_Service
+     PostDebounce_Service
 
  Parameters
      ES_Event ThisEvent, the event to post to the queue
@@ -150,14 +150,14 @@ bool InitBTN_Service(uint8_t Priority)
  Author
      J. Edward Carryer, 10/23/11, 19:25
 ****************************************************************************/
-bool PostBTN_Service(ES_Event_t ThisEvent)
+bool PostDebounce_Service(ES_Event_t ThisEvent)
 {
   return ES_PostToService(MyPriority, ThisEvent);
 }
 
 /****************************************************************************
  Function
-    RunBTN_Service
+    RunDebounce_Service
 
  Parameters
    ES_Event : the event to process
@@ -172,7 +172,7 @@ bool PostBTN_Service(ES_Event_t ThisEvent)
  Author
    J. Edward Carryer, 01/15/12, 15:23
 ****************************************************************************/
-ES_Event_t RunBTN_Service(ES_Event_t ThisEvent)
+ES_Event_t RunDebounce_Service(ES_Event_t ThisEvent)
 {
   ES_Event_t ReturnEvent = { ES_NO_EVENT, 0}; // assume no errors
   Button_t btn;
@@ -190,7 +190,7 @@ ES_Event_t RunBTN_Service(ES_Event_t ThisEvent)
     return ReturnEvent;
   }
 
-  switch (ButtonState[btn])
+  switch (DebounceState[btn])
   {
     case Waiting:
     {
@@ -199,13 +199,13 @@ ES_Event_t RunBTN_Service(ES_Event_t ThisEvent)
         case ES_BTN_RISE:
         {
           ES_Timer_InitTimer(BTN_TIMER_BASE + btn, DEBOUNCE);
-          ButtonState[btn] = DebounceRise;
+          DebounceState[btn] = DebounceRise;
         }
         break;
         case ES_BTN_FALL:
         {
           ES_Timer_InitTimer(BTN_TIMER_BASE + btn, DEBOUNCE);
-          ButtonState[btn] = DebounceFall;
+          DebounceState[btn] = DebounceFall;
         }
         break;
       }
@@ -217,14 +217,16 @@ ES_Event_t RunBTN_Service(ES_Event_t ThisEvent)
       {
         case ES_BTN_RISE:
         {
-          ButtonState[btn] = Waiting;
+          DebounceState[btn] = Waiting;
         }
         break;
         case ES_TIMEOUT:
         {
-          ES_Event_t Out = { ES_BTN_FALL, btn};
+          ES_Event_t Out = { ES_BTN_PRESSED, btn};
+          // post only to consumers; ES_PostAll would send it back to this
+          // service and restart the debounce on our own output
           PostFSM(Out);
-          ButtonState[btn] = Waiting;
+          DebounceState[btn] = Waiting;
         }
         break;
       }
@@ -236,14 +238,14 @@ ES_Event_t RunBTN_Service(ES_Event_t ThisEvent)
       {
         case ES_BTN_FALL:
         {
-          ButtonState[btn] = Waiting;
+          DebounceState[btn] = Waiting;
         }
         break;
         case ES_TIMEOUT:
         {
-          ES_Event_t Out = { ES_BTN_RISE, btn};
+          ES_Event_t Out = { ES_BTN_RELEASED, btn};
           PostFSM(Out);
-          ButtonState[btn] = Waiting;
+          DebounceState[btn] = Waiting;
         }
         break;
       }

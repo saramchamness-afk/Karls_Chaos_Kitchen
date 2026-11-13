@@ -5,8 +5,8 @@
 
  ****************************************************************************/
 
-#ifndef BTN_SERVICE_H
-#define BTN_SERVICE_H
+#ifndef DEBOUNCE_SERVICE_H
+#define DEBOUNCE_SERVICE_H
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -15,9 +15,9 @@
 #include "ES_Port.h"                // needed for definition of REENTRANT
 // Public Function Prototypes
 
-bool InitBTN_Service(uint8_t Priority);
-bool PostBTN_Service(ES_Event_t ThisEvent);
-ES_Event_t RunBTN_Service(ES_Event_t ThisEvent);
+bool InitDebounce_Service(uint8_t Priority);
+bool PostDebounce_Service(ES_Event_t ThisEvent);
+ES_Event_t RunDebounce_Service(ES_Event_t ThisEvent);
 
 #endif /* ServTemplate_H */
 

@@ -27,29 +27,36 @@
 #include "ES_Framework.h"
 #include "FSM.h"
 #include "BTN_HAL.h"
-#include "BTN_Service.h"
+#include "Debounce_Service.h"
 #include "DM_Display.h"
 #include "LED_HAL.h"
 #include "PIC32_SPI_HAL.h"
 
 /*----------------------------- Module Defines ----------------------------*/
+// Timer Defines, one tick = 1 ms
+#define ONE_SEC 1000
+#define HALF_SEC (ONE_SEC / 2)
+#define TWO_SEC (ONE_SEC * 2)
+#define FIVE_SEC (ONE_SEC * 5)
+
+// Topping Station Defines
+#define BUTTON_ENUM_2_LED_ENUM 3
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this machine.They should be functions
-   relevant to the behavior of this state machine
-*/
+   relevant to the behavior of this state machine */
+void ToggleStationLED(ShiftReg_LED_t WhichLED);
 
 /*---------------------------- Module Variables ---------------------------*/
 // everybody needs a state variable, you may need others as well.
 // type of state variable should match htat of enum in header file
 static State_t CurrentState;
 
-// the button that caused the transition into ButtonDown; only its release
-// will take us back to ButtonUp, so other buttons are ignored while held
-static uint16_t ActiveButton;
-
 // with the introduction of Gen2, we need a module level Priority var as well
 static uint8_t MyPriority;
+
+static bool StationLEDState;
+// static uint16_t ActiveButton; //remembers which button has been pressed during topping station
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
@@ -136,66 +143,111 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
   switch (CurrentState)
   {
     case InitPState:        // If current state is initial Psedudo State
-    {
       if (ThisEvent.EventType == ES_INIT)    // only respond to ES_Init
       {
         // this is where you would put any actions associated with the
         // transition from the initial pseudo-state into the actual
         // initial state
 
+        LED_ON(WELCOME_BTN);
+        StationLEDState = true;
+        ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
+        // print welcome message or instructions
+
         // now put the machine into the actual initial state
-        CurrentState = ButtonUp;
+        CurrentState = Wait2Start;
       }
-    }
     break;
 
-    case ButtonUp:        // If current state is state one
-    {
-      switch (ThisEvent.EventType)
+    case Wait2Start:
+      switch(ThisEvent.EventType)
       {
-        case ES_BTN_FALL:  //If event is event one
-
-        {   // Execute action function for state one : event one
-          ActiveButton = ThisEvent.EventParam; // remember which button is held
-          LED_ON(ActiveButton+3);
-          CurrentState = ButtonDown;  //Decide what the next state will be
-        }
-        break;
-
-        // repeat cases as required for relevant events
-        default:
-          ;
-      }  // end switch on CurrentEvent
-    }
-    break;
-
-    case ButtonDown:        // If current state is state one
-    {
-      switch (ThisEvent.EventType)
-      {
-        case ES_BTN_RISE:  //If event is event one
-
-        {   // only the release of the held button ends ButtonDown;
-            // releases of any other button are ignored
-          if (ThisEvent.EventParam == ActiveButton)
-          {
-            LED_OFF(ActiveButton+3);
-            CurrentState = ButtonUp;  //Decide what the next state will be
+        case ES_TIMEOUT:
+          if(ThisEvent.EventParam == STATION_LED_TIMER){
+            ToggleStationLED(WELCOME_BTN);
+            ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
           }
-        }
         break;
+        case ES_BTN_PRESSED:
+          if(ThisEvent.EventParam == WELCOME){
+            LED_OFF(WELCOME_BTN);
+            LED_ON(TOPPING_STATION);
+            StationLEDState = true;
+            ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
+            // print station message to LED Display
+            CurrentState = Wait4Button; //skips 2 states, need to change later
+            //CurrentState = Wait4NextTopping;
+          }
+        break;
+      }
+    break;
 
-        // repeat cases as required for relevant events
-        default:
-          ;
-      }  // end switch on CurrentEvent
-    }
+    case Wait4NextTopping:
+      CurrentState = NextTopping;
+    break;
+
+    case NextTopping:
+      CurrentState = Wait4Button;
+    break;
+
+    case Wait4Button:
+      switch(ThisEvent.EventType)
+      {
+        case ES_TIMEOUT:
+          if(ThisEvent.EventParam == STATION_LED_TIMER){
+            ToggleStationLED(TOPPING_STATION);
+            ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
+          }
+          //maddie's topping code (other timer expirations?)
+          // CurrentState = NextTopping;
+        break;
+        case ES_BTN_PRESSED:
+          if(ThisEvent.EventParam != WELCOME){
+            // ActiveButton = ThisEvent.EventParam; // remember which button is held
+            LED_ON(ThisEvent.EventParam+BUTTON_ENUM_2_LED_ENUM);
+          }
+        break;
+        case ES_BTN_RELEASED:
+          // turn off the LED of whichever button was released, regardless of
+          // what ActiveButton currently holds (it may have been overwritten
+          // by a later press while this one was still held)
+          if (ThisEvent.EventParam != WELCOME){
+            LED_OFF(ThisEvent.EventParam + BUTTON_ENUM_2_LED_ENUM);
+          }
+        break;
+      }
+      // CurrentState = ButtonPress;
+    break;
+
+    case ButtonPress:
+      CurrentState = PotIdle;
+    break;
+
+    case PotIdle:
+      CurrentState = PotTracking;
+    break;
+
+    case PotTracking:
+      CurrentState = CheckDecibel;
+    break;
+
+    case CheckDecibel:
+      CurrentState = ServoOn;
+    break;
+
+    case ServoOn:
+      CurrentState = GameComplete;
+    break;
+
+    case GameComplete:
+      CurrentState = Wait2Start;
     break;
 
     // repeat state pattern as required for other states
     default:
-      ;
-  }                                   // end switch on Current State
+    {}
+    break;
+  }
   return ReturnEvent;
 }
 
@@ -225,3 +277,13 @@ State_t QuerySM(void)
  private functions
  ***************************************************************************/
 
+ void ToggleStationLED(ShiftReg_LED_t WhichLED){
+  if(StationLEDState){
+    LED_OFF(WhichLED);
+    StationLEDState = false;
+  }
+  else if(!StationLEDState){
+    LED_ON(WhichLED);
+    StationLEDState = true;
+  }
+ }

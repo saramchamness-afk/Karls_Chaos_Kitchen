@@ -70,11 +70,11 @@
 // These are the definitions for Service 2
 #if NUM_SERVICES > 2
 // the header file with the public function prototypes
-#define SERV_2_HEADER "BTN_Service.h"
+#define SERV_2_HEADER "Debounce_Service.h"
 // the name of the Init function
-#define SERV_2_INIT InitBTN_Service
+#define SERV_2_INIT InitDebounce_Service
 // the name of the run function
-#define SERV_2_RUN RunBTN_Service
+#define SERV_2_RUN RunDebounce_Service
 // How big should this services Queue be?
 #define SERV_2_QUEUE_SIZE 5
 #endif
@@ -89,7 +89,7 @@
 // the name of the run function
 #define SERV_3_RUN RunFSM
 // How big should this services Queue be?
-#define SERV_3_QUEUE_SIZE 3
+#define SERV_3_QUEUE_SIZE 5
 #endif
 
 /****************************************************************************/
@@ -263,7 +263,9 @@ typedef enum
   ES_CONTINUE,              /* tells service to continue, or run the service again */
   ES_UPDATE_COMPLETE,       /* signals the display has finished updating */
   ES_BTN_RISE,
-  ES_BTN_FALL,
+  ES_BTN_PRESSED,
+  ES_BTN_RELEASED,
+  ES_BTN_FALL,            
   ES_ENTRY,                 /* used as example in HSMTemplate, adding here for successful CMake */
   ES_ENTRY_HISTORY,         /* example in HSMTemplate */
   ES_EXIT                   /* example in HSMTemplate */
@@ -275,13 +277,13 @@ typedef enum
 // services are on that distribution list.
 #define NUM_DIST_LISTS 3 //0
 #if NUM_DIST_LISTS > 0
-#define DIST_LIST0 PostTestHarnessService0, PostTestHarnessService0
+#define DIST_LIST0 PostTestHarnessService0
 #endif
 #if NUM_DIST_LISTS > 1
 #define DIST_LIST1 PostDisplay_Service
 #endif
 #if NUM_DIST_LISTS > 2
-#define DIST_LIST2 PostBTN_Service
+#define DIST_LIST2 PostDebounce_Service
 #endif
 #if NUM_DIST_LISTS > 3
 #define DIST_LIST3 PostTemplateFSM
@@ -318,14 +320,14 @@ typedef enum
 #define TIMER4_RESP_FUNC TIMER_UNUSED
 #define TIMER5_RESP_FUNC TIMER_UNUSED
 #define TIMER6_RESP_FUNC TIMER_UNUSED
-#define TIMER7_RESP_FUNC TIMER_UNUSED
+#define TIMER7_RESP_FUNC PostFSM
 #define TIMER8_RESP_FUNC TIMER_UNUSED
 #define TIMER9_RESP_FUNC TIMER_UNUSED
 #define TIMER10_RESP_FUNC TIMER_UNUSED
-#define TIMER11_RESP_FUNC PostBTN_Service
-#define TIMER12_RESP_FUNC PostBTN_Service
-#define TIMER13_RESP_FUNC PostBTN_Service
-#define TIMER14_RESP_FUNC PostBTN_Service
+#define TIMER11_RESP_FUNC PostDebounce_Service
+#define TIMER12_RESP_FUNC PostDebounce_Service
+#define TIMER13_RESP_FUNC PostDebounce_Service
+#define TIMER14_RESP_FUNC PostDebounce_Service
 #define TIMER15_RESP_FUNC PostTestHarnessService0
 
 /****************************************************************************/
@@ -340,6 +342,10 @@ typedef enum
 #define YEL_BTN_TIMER 13
 #define RED_BTN_TIMER 12
 #define WELCOME_BTN_TIMER 11
+// #define MSG_SERVICE_TIMER 10
+// #define COOKING_SERVICE_TIMER 9
+// #define TREAT_SERTICE_TIMER 8
+#define STATION_LED_TIMER 7
 
 
 #endif /* ES_CONFIGURE_H */
