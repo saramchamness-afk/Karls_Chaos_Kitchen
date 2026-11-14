@@ -327,7 +327,7 @@ typedef enum
 #define TIMER2_RESP_FUNC TIMER_UNUSED
 #define TIMER3_RESP_FUNC TIMER_UNUSED
 #define TIMER4_RESP_FUNC TIMER_UNUSED
-#define TIMER5_RESP_FUNC TIMER_UNUSED
+#define TIMER5_RESP_FUNC PostFSM
 #define TIMER6_RESP_FUNC PostFSM
 #define TIMER7_RESP_FUNC TIMER_UNUSED
 #define TIMER8_RESP_FUNC TIMER_UNUSED
@@ -348,7 +348,7 @@ typedef enum
 
 #define STATION_LED_TIMER 5
 #define Cooking_Dwell_Timer 6
-//#define ToppingService_timer 7
+#define TOPPING_SERVICE_TIMER 7
 //#define TREATService_timer 8
 #define CookingService_timer 9
 //#define MsgService_timer 10
