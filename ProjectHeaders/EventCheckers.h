@@ -27,5 +27,6 @@ bool CheckWelcomeButton(void);
 bool CheckRedButton(void);
 bool CheckYellowButton(void);
 bool CheckGreenButton(void);
+bool Check4PotMoved(void);
 
 #endif /* EventCheckers_H */

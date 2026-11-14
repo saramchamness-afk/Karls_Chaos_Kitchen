@@ -268,7 +268,16 @@ typedef enum
   ES_BTN_FALL,            
   ES_ENTRY,                 /* used as example in HSMTemplate, adding here for successful CMake */
   ES_ENTRY_HISTORY,         /* example in HSMTemplate */
-  ES_EXIT                   /* example in HSMTemplate */
+  ES_EXIT,                   /* example in HSMTemplate */
+
+  /*Cooking station*/
+  ES_POT_MOVED,             //potentiometer value changed
+  ES_COOKING_COMPLETE,      //transition to yes chef station
+
+  /*Topping station*/
+  ES_IR_DETECTED,           //IR sensor detected
+  ES_IR_NOT_DETECTED        //IR sensor not detected
+
 }ES_EventType_t;
 
 /****************************************************************************/
@@ -304,7 +313,7 @@ typedef enum
 /****************************************************************************/
 // This is the list of event checking functions
 #define EVENT_CHECK_LIST Check4Keystroke, CheckWelcomeButton, CheckRedButton, \
-  CheckYellowButton, CheckGreenButton
+  CheckYellowButton, CheckGreenButton, Check4PotMoved
 
 /****************************************************************************/
 // These are the definitions for the post functions to be executed when the
@@ -319,10 +328,10 @@ typedef enum
 #define TIMER3_RESP_FUNC TIMER_UNUSED
 #define TIMER4_RESP_FUNC TIMER_UNUSED
 #define TIMER5_RESP_FUNC TIMER_UNUSED
-#define TIMER6_RESP_FUNC TIMER_UNUSED
-#define TIMER7_RESP_FUNC PostFSM
+#define TIMER6_RESP_FUNC PostFSM
+#define TIMER7_RESP_FUNC TIMER_UNUSED
 #define TIMER8_RESP_FUNC TIMER_UNUSED
-#define TIMER9_RESP_FUNC TIMER_UNUSED
+#define TIMER9_RESP_FUNC PostFSM
 #define TIMER10_RESP_FUNC TIMER_UNUSED
 #define TIMER11_RESP_FUNC PostDebounce_Service
 #define TIMER12_RESP_FUNC PostDebounce_Service
@@ -337,15 +346,17 @@ typedef enum
 // the timer number matches where the timer event will be routed
 // These symbolic names should be changed to be relevant to your application
 
-#define SERVICE0_TIMER 15
-#define GRN_BTN_TIMER 14
-#define YEL_BTN_TIMER 13
-#define RED_BTN_TIMER 12
+#define STATION_LED_TIMER 5
+#define Cooking_Dwell_Timer 6
+//#define ToppingService_timer 7
+//#define TREATService_timer 8
+#define CookingService_timer 9
+//#define MsgService_timer 10
 #define WELCOME_BTN_TIMER 11
-// #define MSG_SERVICE_TIMER 10
-// #define COOKING_SERVICE_TIMER 9
-// #define TREAT_SERTICE_TIMER 8
-#define STATION_LED_TIMER 7
+#define RED_BTN_TIMER 12
+#define YEL_BTN_TIMER 13
+#define GRN_BTN_TIMER 14
+#define SERVICE0_TIMER 15
 
 
 #endif /* ES_CONFIGURE_H */

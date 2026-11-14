@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <assert.h>
+#include "stdlib.h"
 
 #include "ES_Configure.h"
 #include "ES_Framework.h"
@@ -19,6 +20,7 @@
 #include "DM_Display.h"
 #include "LED_HAL.h"
 #include "EventCheckers.h"
+#include "PIC32_AD_Lib.h"
 
 
 void main(void)
@@ -56,6 +58,16 @@ void main(void)
   ConfigureButtonInputPin(RED);
   ConfigureButtonInputPin(YEL);
   ConfigureButtonInputPin(GRN);
+
+  //cooking station
+  //Configure pin 26
+  TRISBbits.TRISB15 = 1;
+  ANSELBbits.ANSB15 = 1;
+  ADC_ConfigAutoScan(BIT9HI);   // AN9 = RB15 = pin 26
+  while(IFS0bits.AD1IF == false) {
+
+  } //wait for setup before reading adc
+
   InitEventCheckers(); // must run after pins are configured
 
   // now initialize the Events and Services Framework and start it running

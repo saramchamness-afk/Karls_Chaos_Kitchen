@@ -23,14 +23,24 @@
 /* include header files for this state machine as well as any machines at the
    next lower level in the hierarchy that are sub-machines to this machine
 */
+
+#include <xc.h>
+
 #include "ES_Configure.h"
 #include "ES_Framework.h"
+#include "ES_DeferRecall.h"
 #include "FSM.h"
 #include "BTN_HAL.h"
+//#include "ES_Port.h"
+//#include "terminal.h"
+
 #include "Debounce_Service.h"
 #include "DM_Display.h"
 #include "LED_HAL.h"
 #include "PIC32_SPI_HAL.h"
+#include "PIC32_AD_Lib.h"
+#include "dbprintf.h"
+#include "stdlib.h"
 
 /*----------------------------- Module Defines ----------------------------*/
 // Timer Defines, one tick = 1 ms
@@ -42,10 +52,29 @@
 // Topping Station Defines
 #define BUTTON_ENUM_2_LED_ENUM 3
 
+//Cooking station defines
+#define NUM_ZONES 5
+#define COOKING_SUCCESS 5
+#define COOKING_TIME 5000 //
+#define DWELL_TIME 2000 //hold in target zone for 2s (1ms ticks)
+#define MOVE_HYST 8 //what counts as a movement
+#define FILTER_SHIFT 2
+#define ZONE_HYST 10
+#define ZONE_WIDTH  ((1023 + 1) / NUM_ZONES)
+
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this machine.They should be functions
    relevant to the behavior of this state machine */
 void ToggleStationLED(ShiftReg_LED_t WhichLED);
+
+// Cooking station prototypes
+static void PotChecker_Init(void);
+bool Check4PotMoved(void);
+static uint8_t Zone(uint16_t pot_value);
+static uint8_t UpdateZone(uint16_t pot_value);
+static uint8_t NewZone(void);
+static void StartRound(void);
+static void EndRound(bool hit);
 
 /*---------------------------- Module Variables ---------------------------*/
 // everybody needs a state variable, you may need others as well.
@@ -57,6 +86,16 @@ static uint8_t MyPriority;
 
 static bool StationLEDState;
 // static uint16_t ActiveButton; //remembers which button has been pressed during topping station
+
+//Cooking station vars
+static int32_t currentPotPosition;
+static int32_t lastPotPosition;
+static uint8_t lastZone;
+static uint8_t currentZone;
+static uint8_t targetZone;
+static uint8_t cookCount;
+static bool roundActive;
+static uint8_t targetZone, cookCount, roundCount;
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
@@ -224,11 +263,51 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
     break;
 
     case PotIdle:
+    
+      cookCount = 0;
+      targetZone = NUM_ZONES;
+      currentZone = Zone((uint16_t)currentPotPosition);
       CurrentState = PotTracking;
+      //ES_Timer_InitTimer(CookingService_timer, 2000); //2000ms = 2s timer
+      StartRound(); 
+    
     break;
 
     case PotTracking:
-      CurrentState = CheckDecibel;
+      switch (ThisEvent.EventType) {
+        
+        case ES_POT_MOVED:
+
+          lastZone = currentZone;
+          currentZone = UpdateZone(ThisEvent.EventParam);
+          if (roundActive && (currentZone == targetZone) && (lastZone != targetZone)) {
+            ES_Timer_InitTimer(Cooking_Dwell_Timer, DWELL_TIME); //just entered target zone: start dwell
+          }
+          else if ((currentZone != targetZone) && (lastZone == targetZone)) {
+            ES_Timer_StopTimer(Cooking_Dwell_Timer); //left target zone: cancel dwell
+          }
+          break;
+
+        case ES_TIMEOUT:
+          if (ThisEvent.EventParam == Cooking_Dwell_Timer)
+          {
+            if (roundActive && (currentZone == targetZone)) {
+              DB_printf("Cooking done in zone %d\r\n", currentZone);
+              EndRound(true); //held in target zone for DWELL_TIME, so count as a hit
+            }
+          }
+          else if (ThisEvent.EventParam == CookingService_timer)
+          {
+            DB_printf("ES_TIMEOUT received from Timer %d in PotTracking %d\r\n", ThisEvent.EventParam, MyPriority);
+            if (roundActive) {
+              EndRound(false); //ignore
+            }
+          }
+          
+          break;
+      }
+      break;  
+
     break;
 
     case CheckDecibel:
@@ -287,3 +366,123 @@ State_t QuerySM(void)
     StationLEDState = true;
   }
  }
+
+ //Cooking station
+static void PotChecker_Init(void)
+{
+  uint32_t adc[1];
+  ADC_MultiRead(adc);                     //read
+  currentPotPosition = (int32_t)adc[0];
+  lastPotPosition = currentPotPosition;
+}
+
+bool Check4PotMoved(void)
+{
+  uint32_t adc[1];
+  ADC_MultiRead(adc);
+
+  // store the new reading (filtered) before comparing
+  //currentPotPosition += ((int32_t)adc[0] - currentPotPosition) >> FILTER_SHIFT;
+  currentPotPosition += ((int32_t)adc[0] - currentPotPosition);
+
+  if (abs(currentPotPosition - lastPotPosition) > MOVE_HYST)
+  {
+    lastPotPosition = currentPotPosition;
+
+    ES_Event_t ThisEvent;
+    ThisEvent.EventType  = ES_POT_MOVED;
+    ThisEvent.EventParam = (uint16_t)currentPotPosition;
+    PostFSM(ThisEvent);
+    //DB_printf("\rES_POT_MOVED value %d\r\n", ThisEvent.EventParam); //test print current pot value
+    return true;
+  }
+  return false;
+}
+
+
+static uint8_t Zone(uint16_t v)
+{
+  uint8_t z = (uint8_t)(v / ZONE_WIDTH);
+  if (z >= NUM_ZONES) {
+    return NUM_ZONES - 1;   //BC, if zone = 5 (invalid), return zone = 4
+  }
+  else {
+    return z;
+  }
+}
+
+static uint8_t UpdateZone(uint16_t v)
+{
+  int lo = currentZone * ZONE_WIDTH;
+  int hi = lo + ZONE_WIDTH;
+  
+  if ((int)v < lo - ZONE_HYST || (int)v >= hi + ZONE_HYST)
+  {
+    return Zone(v);
+  }
+  return currentZone;
+}
+
+static uint8_t NewZone(void) {
+  uint8_t z;
+  do { z = (uint8_t)(rand() % NUM_ZONES); } while (z == targetZone || z == currentZone); //exclude current zone
+  return z;
+}
+
+static void StartRound(void)
+{
+  ES_Event_t ReturnEvent;
+  ES_Event_t NewEvent;
+  targetZone  = NewZone();
+  roundActive = true;
+  LED_ON(targetZone+7); //offset for shift register assignment
+  ES_Timer_InitTimer(CookingService_timer, COOKING_TIME);
+  DB_printf("\r Target Zone = %d\r\n", targetZone); //test
+ 
+  // Pot already resting in the new target zone: no movement will follow, so
+  // post the current reading to ourselves and let the normal path score it.
+  /*
+  if (currentZone == targetZone)
+  {
+    ES_Event_t NewEvent = {ES_POT_MOVED, (uint16_t)currentPotPosition };
+    PostCookingService(NewEvent);
+  }
+  */
+}
+
+static void EndRound(bool hit)
+{
+  roundActive = false;
+  ES_Timer_StopTimer(CookingService_timer);
+  ES_Timer_StopTimer(Cooking_Dwell_Timer);
+  LED_OFF(targetZone+7); //offset for shift register assignment
+  //roundCount++;
+ 
+  if (hit) {
+    cookCount++;
+    DB_printf("\rhit.  count = %d\r\n", cookCount); //test
+  }
+  
+  else  {
+    DB_printf("\r miss.  count = %d\r\n", cookCount); //test
+  }
+ 
+  if (cookCount >= COOKING_SUCCESS)
+  {
+    DB_printf("\r Success  count = %d\r\n", cookCount); //test
+    //ES_Timer_StopTimer(IDLE_TIMER);
+    //ES_Event_t done = { ES_COOKING_COMPLETE, cookCount };
+    //PostMasterService(done);
+
+    //motor test
+    
+    ES_Event_t NewEvent = {ES_COOKING_COMPLETE, 1};
+    PostFSM(NewEvent);
+
+    CurrentState = CheckDecibel;
+  }
+  else
+  {
+    StartRound();
+  }
+}

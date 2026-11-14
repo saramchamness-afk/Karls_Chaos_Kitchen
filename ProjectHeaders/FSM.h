@@ -29,5 +29,8 @@ bool PostFSM(ES_Event_t ThisEvent);
 ES_Event_t RunFSM(ES_Event_t ThisEvent);
 State_t QuerySM(void);
 
+//cooking station prototypes
+bool Check4PotMoved(void);
+
 #endif /* FSM_H */
 
