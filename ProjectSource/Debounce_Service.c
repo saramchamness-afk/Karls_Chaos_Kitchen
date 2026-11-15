@@ -33,7 +33,6 @@
 #include "dbprintf.h"
 #include "PIC32_SPI_HAL.h"
 #include "DM_Display.h"
-#include "Display_Service.h"
 #include "BTN_HAL.h"
 #include "FSM.h"
 

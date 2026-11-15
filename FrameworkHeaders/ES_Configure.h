@@ -57,13 +57,13 @@
 // These are the definitions for Service 1
 #if NUM_SERVICES > 1
 // the header file with the public function prototypes
-#define SERV_1_HEADER "Display_Service.h"
+#define SERV_1_HEADER "MSG_Service.h"
 // the name of the Init function
-#define SERV_1_INIT InitDisplay_Service
+#define SERV_1_INIT InitMSG_Service
 // the name of the run function
-#define SERV_1_RUN RunDisplay_Service
+#define SERV_1_RUN RunMSG_Service
 // How big should this services Queue be?
-#define SERV_1_QUEUE_SIZE 3
+#define SERV_1_QUEUE_SIZE 5
 #endif
 
 /****************************************************************************/
@@ -260,12 +260,14 @@ typedef enum
   ES_SHORT_TIMEOUT,         /* signals that a short timer has expired */
   /* User-defined events start here */
   ES_NEW_KEY,               /* signals a new key received from terminal */
-  ES_CONTINUE,              /* tells service to continue, or run the service again */
   ES_UPDATE_COMPLETE,       /* signals the display has finished updating */
   ES_BTN_RISE,
   ES_BTN_PRESSED,
   ES_BTN_RELEASED,
-  ES_BTN_FALL,            
+  ES_BTN_FALL,  
+  ES_PRINT_MSG,
+  ES_NEW_CHAR,
+  ES_UPDATE_DISP,           /* tells LED service to continue updating the display */        
   ES_ENTRY,                 /* used as example in HSMTemplate, adding here for successful CMake */
   ES_ENTRY_HISTORY,         /* example in HSMTemplate */
   ES_EXIT,                   /* example in HSMTemplate */
@@ -293,7 +295,7 @@ typedef enum
 #define DIST_LIST0 PostTestHarnessService0
 #endif
 #if NUM_DIST_LISTS > 1
-#define DIST_LIST1 PostDisplay_Service
+#define DIST_LIST1 PostMSG_Service
 #endif
 #if NUM_DIST_LISTS > 2
 #define DIST_LIST2 PostDebounce_Service
@@ -336,7 +338,7 @@ typedef enum
 #define TIMER7_RESP_FUNC PostFSM
 #define TIMER8_RESP_FUNC TIMER_UNUSED
 #define TIMER9_RESP_FUNC PostFSM
-#define TIMER10_RESP_FUNC TIMER_UNUSED
+#define TIMER10_RESP_FUNC PostMSG_Service
 #define TIMER11_RESP_FUNC PostDebounce_Service
 #define TIMER12_RESP_FUNC PostDebounce_Service
 #define TIMER13_RESP_FUNC PostDebounce_Service
@@ -356,7 +358,7 @@ typedef enum
 #define TOPPING_SERVICE_TIMER 7
 //#define TREATService_timer 8
 #define CookingService_timer 9
-//#define MsgService_timer 10
+#define MSG_SERVICE_TIMER 10
 #define WELCOME_BTN_TIMER 11
 #define RED_BTN_TIMER 12
 #define YEL_BTN_TIMER 13
