@@ -44,6 +44,7 @@
 #include "PIC32_AD_Lib.h"
 #include "dbprintf.h"
 #include "stdlib.h"
+#include "TREATService.h"
 
 /*----------------------------- Module Defines ----------------------------*/
 // Timer Defines, one tick = 1 ms
@@ -59,8 +60,8 @@
 //Cooking station defines
 #define NUM_ZONES 5
 #define COOKING_SUCCESS 5
-#define COOKING_TIME 5000 //
-#define DWELL_TIME 2000 //hold in target zone for 2s (1ms ticks)
+#define COOKING_TIME 5000 //how long to light a random led
+#define DWELL_TIME 500 //hold in target zone for 2s (1ms ticks)
 #define MOVE_HYST 8 //what counts as a movement
 #define FILTER_SHIFT 2
 #define ZONE_HYST 10
@@ -68,6 +69,9 @@
 #define NUM_TOPPINGS 3
 #define TOPPING_SUCCESS 3 //length of sequence
 #define TOPPING_FLASH_TIME 500 //how long to flash the target topping LED
+
+//TREAT station defines
+#define HUND_SEC (ONE_SEC / 100)
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this machine.They should be functions
@@ -84,6 +88,9 @@ static void StartRound(void);
 static void EndRound(bool hit);
 static uint8_t ToppingSequence(void);
 
+// TREAT station prototypes
+bool Check4IRSensor(void);
+
 /*---------------------------- Module Variables ---------------------------*/
 // everybody needs a state variable, you may need others as well.
 // type of state variable should match htat of enum in header file
@@ -98,7 +105,7 @@ static bool StationLEDState;
 // topping station variables
 bool NewSequence;
 static uint8_t toppingCount;
-static bool roundActive;
+//static bool roundActive;
 static uint8_t sequenceIndex; //index in toppingArray
 static bool ToppingLEDon;
 int toppingArray[TOPPING_SUCCESS]; //array of toppings to be pressed
@@ -112,6 +119,20 @@ static uint8_t targetZone;
 static uint8_t cookCount;
 static bool roundActive;
 static uint8_t targetZone, cookCount, roundCount;
+
+//TREAT station vars
+static uint32_t micVolt[2]; // ADC returns 2 channels: [0] = mic (AN5), [1] = pot (AN9)
+static int32_t avgArray[50];
+static int32_t avgIndex = 0;
+static int32_t avg = 0;
+static int32_t sum = 0;
+static int32_t max = 0;
+static int32_t min = 1032;
+static int32_t magnitude = 0;
+
+static int32_t currentServoPosition;
+static int32_t lastServoPosition;
+static bool lastIRState = true; //true = no IR detected, false = IR detected
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
@@ -139,6 +160,9 @@ bool InitFSM(uint8_t Priority)
   MyPriority = Priority;
   // put us into the Initial PseudoState
   CurrentState = InitPState;
+
+  lastIRState = PORTBbits.RB12; //initialize last IR state (TREAT station)
+
   // post the initial transition event
   ThisEvent.EventType = ES_INIT;
   if (ES_PostToService(MyPriority, ThisEvent) == true)
@@ -284,7 +308,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             }
           }
         break;
-        case ES_BTN_RELEASED:
+        case ES_BTN_RELEASED: //does this need to be here?
           // turn off the LED if the player pressed the wrong button, prompting the movement back to ShowingSequence
           if (ThisEvent.EventParam != WELCOME){
             LED_OFF(ThisEvent.EventParam + BUTTON_ENUM_2_LED_ENUM);
@@ -312,7 +336,15 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             DB_printf("\rCorrect button pressed, Count = %d\r\n", toppingCount);
             if (toppingCount >= TOPPING_SUCCESS) {
               DB_printf("\rSequence completed successfully!\r\n");
+
+              /*
+              for (int i = 0; i < TOPPING_SUCCESS; i++) {
+                LED_OFF(toppingArray[i]); //make sure all button LEDs are off for this station
+              } */
+
               CurrentState = PotIdle;
+              DB_printf("\rMoving to PotIdle\r\n");
+
               //reset for next round
               toppingCount = 0;
               NewSequence = true; // generate new sequence next time you enter showing sequence
@@ -369,9 +401,11 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           DB_printf("\rButton LED turned off from PotIdle\r\n");
         break;
       }
-      // CurrentState = PotTracking;
-      //ES_Timer_InitTimer(CookingService_timer, 2000); //2000ms = 2s timer
-      StartRound(); 
+      CurrentState = PotTracking;
+      DB_printf("\rMoving to PotTracking\r\n");
+
+      //add 3s delay here?
+      StartRound(); // start first round
     
     break;
 
@@ -379,11 +413,11 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
       switch (ThisEvent.EventType) {
         
         case ES_POT_MOVED:
-
           lastZone = currentZone;
           currentZone = UpdateZone(ThisEvent.EventParam);
           if (roundActive && (currentZone == targetZone) && (lastZone != targetZone)) {
             ES_Timer_InitTimer(Cooking_Dwell_Timer, DWELL_TIME); //just entered target zone: start dwell
+            DB_printf("\rCooking\r\n");
           }
           else if ((currentZone != targetZone) && (lastZone == targetZone)) {
             ES_Timer_StopTimer(Cooking_Dwell_Timer); //left target zone: cancel dwell
@@ -398,26 +432,125 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
               EndRound(true); //held in target zone for DWELL_TIME, so count as a hit
             }
           }
+
           else if (ThisEvent.EventParam == CookingService_timer)
           {
             DB_printf("ES_TIMEOUT received from Timer %d in PotTracking %d\r\n", ThisEvent.EventParam, MyPriority);
             if (roundActive) {
-              EndRound(false); //ignore
+              EndRound(false); //miss
             }
           }
           
           break;
+
+        case ES_BTN_RELEASED:
+          // turn off the LED of whichever button was released, regardless of
+          // what ActiveButton currently holds (it may have been overwritten
+          // by a later press while this one was still held)
+          if (ThisEvent.EventParam != WELCOME){
+            LED_OFF(ThisEvent.EventParam + BUTTON_ENUM_2_LED_ENUM);
+          }
+          DB_printf("\rButton LED turned off from ReadingSequence\r\n");
+        break;
+        
       }
       break;  
 
     break;
 
     case CheckDecibel:
-      CurrentState = ServoOn;
+      // MIC_TIMER now started at the end of EndRound() in PotTracking state
+      switch (ThisEvent.EventType)  {
+        
+        case ES_TIMEOUT:   // re-start timer & announce
+          if (ThisEvent.EventParam == MIC_TIMER) {
+            ES_Timer_InitTimer(MIC_TIMER, HUND_SEC);
+            ES_Event_t NewEvent = {ES_EVENT_MIC, 1};
+            PostFSM(NewEvent);
+          }
+        break;
+
+        case ES_EVENT_MIC:
+        {
+            //Read analog input from the microphone
+            ADC_MultiRead(micVolt);
+            avgArray[avgIndex] = micVolt[0];
+            avgIndex++;
+            if (avgIndex == 50){
+              ES_Event_t NewEvent = {ES_EVENT_AVG, 1};
+              avgIndex = 0;
+              min = 1032;
+              max = 0;
+              PostFSM(NewEvent);
+            }
+        }
+        break;
+
+        case ES_EVENT_AVG:
+        {
+          //DB_printf("First Index: %d\r\n", avgArray[0]);
+          for (int32_t ii = 0; ii<50; ii++){
+            //sum += avgArray[ii];
+            if (avgArray[ii]<min){
+              min = avgArray[ii];
+            }
+            if (avgArray[ii]>max){
+              max = avgArray[ii];
+            }
+            avgArray[ii] = 0;
+          }
+          magnitude = max - min;
+          DB_printf("Printing statement: %d\r\n", magnitude);
+
+          if(magnitude > 100){
+            ES_Event_t NewEvent = {ES_EVENT_YESCHEF, 1};
+            PostFSM(NewEvent);
+          }
+          //added
+          else {
+            DB_printf("You failed the Yes Chef test - try again!\n");
+            ES_Timer_InitTimer(MIC_TIMER, HUND_SEC); //restart timer to read mic input
+          }
+        }
+        break;
+
+        case ES_EVENT_YESCHEF:
+        {
+          DB_printf("You passed the Yes Chef test - great pizza!\n");
+          DB_printf("Moving to ServoOn\n");
+          CurrentState = ServoOn;
+          ES_Timer_StopTimer(MIC_TIMER); //stop mic timer
+
+          ES_Event_t NewEvent = {ES_MOTOR_ON, 1};
+          PostTREATService(NewEvent); //turn servo motor on
+        }
+      }
+      break;
+      
     break;
 
     case ServoOn:
-      CurrentState = GameComplete;
+    {
+      switch (ThisEvent.EventType) {
+        case ES_IR_DETECTED:
+        {
+          ES_Event_t NewEvent = {ES_MOTOR_OFF, 1};
+          PostTREATService(NewEvent);
+          CurrentState = GameComplete;
+          DB_printf("Moving to GameComplete\n");
+        }
+        break;
+
+        /*case ES_IR_NOT_DETECTED:
+        {
+          ES_Event_t NewEvent = {ES_MOTOR_OFF, 1};
+          PostTREATService(NewEvent);
+        }
+        break;*/
+      }
+      
+      //CurrentState = GameComplete;
+    }
     break;
 
     case GameComplete:
@@ -481,20 +614,20 @@ static uint8_t ToppingSequence(void) {
  //Cooking station
 static void PotChecker_Init(void)
 {
-  uint32_t adc[1];
+  uint32_t adc[2]; // [0] = mic (AN5), [1] = pot (AN9)
   ADC_MultiRead(adc);                     //read
-  currentPotPosition = (int32_t)adc[0];
+  currentPotPosition = (int32_t)adc[1];
   lastPotPosition = currentPotPosition;
 }
 
 bool Check4PotMoved(void)
 {
-  uint32_t adc[1];
+  uint32_t adc[2]; // [0] = mic (AN5), [1] = pot (AN9)
   ADC_MultiRead(adc);
 
   // store the new reading (filtered) before comparing
   //currentPotPosition += ((int32_t)adc[0] - currentPotPosition) >> FILTER_SHIFT;
-  currentPotPosition += ((int32_t)adc[0] - currentPotPosition);
+  currentPotPosition += ((int32_t)adc[1] - currentPotPosition);
 
   if (abs(currentPotPosition - lastPotPosition) > MOVE_HYST)
   {
@@ -550,15 +683,6 @@ static void StartRound(void)
   ES_Timer_InitTimer(CookingService_timer, COOKING_TIME);
   DB_printf("\r Target Zone = %d\r\n", targetZone); //test
  
-  // Pot already resting in the new target zone: no movement will follow, so
-  // post the current reading to ourselves and let the normal path score it.
-  /*
-  if (currentZone == targetZone)
-  {
-    ES_Event_t NewEvent = {ES_POT_MOVED, (uint16_t)currentPotPosition };
-    PostCookingService(NewEvent);
-  }
-  */
 }
 
 static void EndRound(bool hit)
@@ -569,7 +693,7 @@ static void EndRound(bool hit)
   LED_OFF(targetZone+7); //offset for shift register assignment
   //roundCount++;
  
-  if (hit) {
+  if (hit == true) {
     cookCount++;
     DB_printf("\rhit.  count = %d\r\n", cookCount); //test
   }
@@ -580,20 +704,40 @@ static void EndRound(bool hit)
  
   if (cookCount >= COOKING_SUCCESS)
   {
-    DB_printf("\r Success  count = %d\r\n", cookCount); //test
-    //ES_Timer_StopTimer(IDLE_TIMER);
-    //ES_Event_t done = { ES_COOKING_COMPLETE, cookCount };
-    //PostMasterService(done);
-
-    //motor test
-    
-    ES_Event_t NewEvent = {ES_COOKING_COMPLETE, 1};
-    PostFSM(NewEvent);
+    DB_printf("\r Success. Moving to CheckDecibel  count = %d\r\n", cookCount); //test
 
     CurrentState = CheckDecibel;
+    ES_Timer_InitTimer(MIC_TIMER, HUND_SEC); // start sampling the mic
   }
   else
   {
     StartRound();
   }
+}
+
+bool Check4IRSensor(void) {
+  
+  bool ReturnVal = false;
+  bool currentIRState = PORTBbits.RB12;
+
+  if (currentIRState != lastIRState) {
+  
+    ES_Event_t NewEvent;
+    if (currentIRState == 0) {
+      NewEvent.EventType = ES_IR_DETECTED;
+      DB_printf("ES_IR_DETECTED in Check4IRSensor\r\n");
+    }
+    
+    else {
+      NewEvent.EventType = ES_IR_NOT_DETECTED;
+      DB_printf("ES_IR_NOT_DETECTED in Check4IRSensor\r\n");
+    }
+    NewEvent.EventParam = currentIRState;
+    PostFSM(NewEvent);
+    
+    ReturnVal = true;
+  }
+  lastIRState = currentIRState;
+  return ReturnVal;
+
 }

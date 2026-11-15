@@ -59,14 +59,47 @@ void main(void)
   ConfigureButtonInputPin(YEL);
   ConfigureButtonInputPin(GRN);
 
-  //cooking station
-  //Configure pin 26
+  //Cooking station
+  //Configure pin 26 for lin pot
   TRISBbits.TRISB15 = 1;
   ANSELBbits.ANSB15 = 1;
-  ADC_ConfigAutoScan(BIT9HI);   // AN9 = RB15 = pin 26
+
+  //TREAT station
+  // Configure pin 7 (RB3) = AN5 for mic
+  ANSELBbits.ANSB3 = 1;  // Configure pin as analog input
+  TRISBbits.TRISB3 = 1;  // Set pin direction as input
+
+  //read lowest channel first: [0] = AN5 (mic), [1] = AN9 (pot)
+  while(!ADC_ConfigAutoScan(BIT5HI | BIT9HI));
   while(IFS0bits.AD1IF == false) {
 
   } //wait for setup before reading adc
+
+  //Configure pin 11 (RB4) for servo motor
+    TRISBbits.TRISB4 = 0;      // RB4 as output
+
+    //Peripheral Pin Select (PPS)
+    RPB4Rbits.RPB4R = 0b0101;  // OC1: RPB4
+
+    //Configure timer 2
+    T2CON = 0x0000;             // disable timer 2, clear settings
+    TMR2 = 0;                   // Reset timer count
+    T2CONbits.TCKPS = 0b011;    // Prescaler = 1:8
+    PR2 = 49999;                // 20s period, 50 Hz clock
+
+    //Configure output compare module (OC1)
+    OC1CON = 0x0000;            // Disable OC1, clear settings
+    OC1CONbits.OCTSEL = 0;      // select timer 2
+    OC1CONbits.OCM = 0b110;     // Mode 6: PWM mode, fault pin disabled
+
+    OC1RS = 4500;               // stop: 3750 (good time is 3800)
+    OC1R = 4500;                // 
+    T2CONbits.TON = 1;          // Start Timer 2
+    //OC1CONbits.ON = 1;          // OC1 on
+
+    //Configure pin 23 (RB12) for opto reflector sensor
+    TRISBbits.TRISB12 = 1;      // RB12 as input
+    ANSELBbits.ANSB12 = 0;      // turn analog off for RB12
 
   InitEventCheckers(); // must run after pins are configured
 
