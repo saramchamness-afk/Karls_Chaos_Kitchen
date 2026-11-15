@@ -51,6 +51,7 @@
 #define HALF_SEC (ONE_SEC / 2)
 #define TWO_SEC (ONE_SEC * 2)
 #define FIVE_SEC (ONE_SEC * 5)
+#define SCROLL_TIME 200
 
 #define ENTER_POST     ((MyPriority<<3)|0)
 #define ENTER_RUN      ((MyPriority<<3)|1)
@@ -102,6 +103,8 @@ static char NextChar;
 static int MessageNum;
 static int MessageIndex;
 static bool PendingMessage;
+static bool PushMessage;
+static int PushIndex;
 static ES_Event_t PendingEvent;
 
 /*------------------------------ Module Code ------------------------------*/
@@ -194,6 +197,8 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
         MessageNum = 0;
         LEDState = Idle;
         PendingMessage = false;
+        PushMessage = false;
+        PushIndex = 0;
       }
     break;
 
@@ -202,6 +207,8 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
       if(ThisEvent.EventType == ES_PRINT_MSG){ // add first message char to display
         if(ThisEvent.EventParam < NUM_MESSAGES){
           MessageIndex = 0;
+          PushMessage = false;
+          PushIndex = 0;
           DM_ClearDisplayBuffer();
           MessageNum = ThisEvent.EventParam;
           ThisEvent.EventType = ES_NEW_CHAR;
@@ -211,9 +218,20 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
         ThisEvent.EventType = ES_NEW_CHAR;
       }
       if(ThisEvent.EventType == ES_NEW_CHAR){ // add first message char to display
-        NextChar = messages[MessageNum][MessageIndex];
-        if(NextChar != '\0'){
+        if(PushMessage){
+          NextChar = ' ';
+          PushIndex++;
+          if(PushIndex >= 8){
+            PushMessage=false;
+            PushIndex = 0;
+            MessageIndex = 0;
+          }
+        }
+        else{
+          NextChar = messages[MessageNum][MessageIndex];
           MessageIndex++;
+        }
+        if(NextChar != '\0'){
           DM_ScrollDisplayBuffer(COL_PER_CHAR); // scroll buffer 4 columns
           DM_AddChar2DisplayBuffer(NextChar); // add character to buffer
           DM_TakeDisplayUpdateStep(); // take first display update step
@@ -223,6 +241,9 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
         }
         else{ // message finished printing
           MessageIndex = 0; // reset for next message
+          PushMessage = true;
+          ThisEvent.EventType = ES_NEW_CHAR;
+          PostMSG_Service(ThisEvent);
         }
       }
     }
@@ -232,7 +253,7 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
       if(ThisEvent.EventType == ES_UPDATE_DISP)
       {
         if(DM_TakeDisplayUpdateStep() == true){
-          ES_Timer_InitTimer(MSG_SERVICE_TIMER, HALF_SEC);
+          ES_Timer_InitTimer(MSG_SERVICE_TIMER, SCROLL_TIME);
           LEDState = Idle;
           if(PendingMessage){
             PostMSG_Service(PendingEvent);

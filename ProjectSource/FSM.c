@@ -243,6 +243,8 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             StationLEDState = true;
             ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
             // print station message to LED Display
+            print.EventParam = ToppingMessage;
+            PostMSG_Service(print);
             ES_Timer_InitTimer(TOPPING_SERVICE_TIMER, THREE_SEC); // wait 3 sec before showing sequence
             if(NewSequence){ // may not be necessary
               srand(ES_Timer_GetTime()); // seed with the time the player pressed start so each game differs
@@ -322,6 +324,9 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
               //reset for next round
               toppingCount = 0;
               NewSequence = true; // generate new sequence next time you enter showing sequence
+              // print new display messsage
+              print.EventParam = CookingMessage;
+              PostMSG_Service(print);
               // change station LED
               LED_OFF(TOPPING_STATION);
               LED_ON(COOKING_STATION);
