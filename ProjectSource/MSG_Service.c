@@ -1,6 +1,6 @@
 /****************************************************************************
  Module
-   Display_Service.c
+   MSG_Service.c
 
  Revision
    1.0.1
@@ -27,7 +27,7 @@
 ****************************************************************************/
 /*----------------------------- Include Files -----------------------------*/
 // This module
-#include "../ProjectHeaders/Display_Service.h"
+#include "../ProjectHeaders/MSG_Service.h"
 
 // debugging printf()
 
@@ -46,7 +46,7 @@
 #include "DM_Display.h"
 
 /*----------------------------- Module Defines ----------------------------*/
-// these times assume a 10.000mS/tick timing
+// these times assume a 1 mS/tick timing
 #define ONE_SEC 1000
 #define HALF_SEC (ONE_SEC / 2)
 #define TWO_SEC (ONE_SEC * 2)
@@ -58,10 +58,13 @@
 
 #define COL_PER_CHAR 4
 
+#define NUM_MESSAGES 6
+
 typedef enum {
+  Init,
   Idle,
   UpdatingDisplay
-} DisplayState_t; // define states for this service
+} LEDState_t; // define states for this service
 
 //#define TEST_INT_POST
 //#define BLINK LED
@@ -82,12 +85,29 @@ static void StartTMR2(void);
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
 // state variable
-static DisplayState_t DisplayState;
+static LEDState_t LEDState;
+
+// display messages
+static const char *messages[] = {
+  "Welcome to Karl's Chaos Kitchen! Let's make a pizza! Press the flashing button to start",
+  "Remember the sequence to place the toppings in the correct order",
+  "Time to cook! Move the pizza into the right heat zone",
+  "Yell \"yes chef!\"",
+  "Louder!",
+  "Pizza completed! Press the flashing button to play again"
+};
+
+// next character for display
+static char NextChar;
+static int MessageNum;
+static int MessageIndex;
+static bool PendingMessage;
+static ES_Event_t PendingEvent;
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
  Function
-     InitDisplay_Service
+     InitMSG_Service
 
  Parameters
      uint8_t : the priorty of this service
@@ -103,38 +123,28 @@ static DisplayState_t DisplayState;
  Author
      J. Edward Carryer, 01/16/12, 10:00
 ****************************************************************************/
-bool InitDisplay_Service(uint8_t Priority)
+bool InitMSG_Service(uint8_t Priority)
 {
   ES_Event_t ThisEvent;
 
   MyPriority = Priority;
 
-  // When doing testing, it is useful to announce just which program is running.
-  puts("\rInitializing the Display Service \r");
-  DB_printf( "\n\r\n");
-
-  // initialize DisplayState
-  DisplayState = Idle;
-
-  /********************************************
-   in here you write your initialization code
-   *******************************************/
-  // initialize LED drive for testing/debug output
-#ifdef BLINK_LED
-  InitLED();
-#endif
-#ifdef TEST_INT_POST
-  InitTMR2();
-#endif
-  // initialize the Short timer system for channel A
-  //ES_ShortTimerInit(MyPriority, SHORT_TIMER_UNUSED);
-
-  return true;
+  LEDState = Init;
+  // post the initial transition event
+  ThisEvent.EventType = ES_INIT;
+  if (ES_PostToService(MyPriority, ThisEvent) == true)
+  {
+    return true;
+  }
+  else
+  {
+    return false;
+  }
 }
 
 /****************************************************************************
  Function
-     PostDisplay_Service
+     PostMSG_Service
 
  Parameters
      ES_Event ThisEvent, the event to post to the queue
@@ -149,14 +159,14 @@ bool InitDisplay_Service(uint8_t Priority)
  Author
      J. Edward Carryer, 10/23/11, 19:25
 ****************************************************************************/
-bool PostDisplay_Service(ES_Event_t ThisEvent)
+bool PostMSG_Service(ES_Event_t ThisEvent)
 {
   return ES_PostToService(MyPriority, ThisEvent);
 }
 
 /****************************************************************************
  Function
-    RunDisplay_Service
+    RunMSG_Service
 
  Parameters
    ES_Event : the event to process
@@ -171,41 +181,74 @@ bool PostDisplay_Service(ES_Event_t ThisEvent)
  Author
    J. Edward Carryer, 01/15/12, 15:23
 ****************************************************************************/
-ES_Event_t RunDisplay_Service(ES_Event_t ThisEvent)
+ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
 {
   ES_Event_t ReturnEvent;
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
 
-#ifdef _INCLUDE_BYTE_DEBUG_
-  _HW_ByteDebug_SetValueWithStrobe( ENTER_RUN );
-#endif  
-  switch (DisplayState)
+  switch (LEDState)
   {
+    case Init:
+      if(ThisEvent.EventType == ES_INIT){
+        MessageIndex = 0;
+        MessageNum = 0;
+        LEDState = Idle;
+        PendingMessage = false;
+      }
+    break;
+
     case Idle:
     {
-      if(ThisEvent.EventType == ES_NEW_KEY){
-        DM_ScrollDisplayBuffer(COL_PER_CHAR); // scroll buffer 4 columns
-        DM_AddChar2DisplayBuffer(ThisEvent.EventParam); // add character to buffer
-        DM_TakeDisplayUpdateStep(); // take first display update step
-        DisplayState = UpdatingDisplay;
-        ThisEvent.EventType = ES_CONTINUE;
-        PostDisplay_Service(ThisEvent);
+      if(ThisEvent.EventType == ES_PRINT_MSG){ // add first message char to display
+        if(ThisEvent.EventParam < NUM_MESSAGES){
+          MessageIndex = 0;
+          DM_ClearDisplayBuffer();
+          MessageNum = ThisEvent.EventParam;
+          ThisEvent.EventType = ES_NEW_CHAR;
+        }
+      }
+      if((ThisEvent.EventType == ES_TIMEOUT) && (ThisEvent.EventParam == MSG_SERVICE_TIMER)){
+        ThisEvent.EventType = ES_NEW_CHAR;
+      }
+      if(ThisEvent.EventType == ES_NEW_CHAR){ // add first message char to display
+        NextChar = messages[MessageNum][MessageIndex];
+        if(NextChar != '\0'){
+          MessageIndex++;
+          DM_ScrollDisplayBuffer(COL_PER_CHAR); // scroll buffer 4 columns
+          DM_AddChar2DisplayBuffer(NextChar); // add character to buffer
+          DM_TakeDisplayUpdateStep(); // take first display update step
+          LEDState = UpdatingDisplay;
+          ThisEvent.EventType = ES_UPDATE_DISP;
+          PostMSG_Service(ThisEvent);
+        }
+        else{ // message finished printing
+          MessageIndex = 0; // reset for next message
+        }
       }
     }
     break;
     case UpdatingDisplay:
     {
-      if(ThisEvent.EventType == ES_CONTINUE)
+      if(ThisEvent.EventType == ES_UPDATE_DISP)
       {
         if(DM_TakeDisplayUpdateStep() == true){
-          DisplayState = Idle;
-          ThisEvent.EventType = ES_UPDATE_COMPLETE;
-          PostDisplay_Service(ThisEvent);
+          ES_Timer_InitTimer(MSG_SERVICE_TIMER, HALF_SEC);
+          LEDState = Idle;
+          if(PendingMessage){
+            PostMSG_Service(PendingEvent);
+            PendingMessage = false;
+          }
         }
         else{
-          ThisEvent.EventType = ES_CONTINUE;
-          PostDisplay_Service(ThisEvent);
+          ThisEvent.EventType = ES_UPDATE_DISP;
+          PostMSG_Service(ThisEvent);
         }
+      }
+      if(ThisEvent.EventType == ES_PRINT_MSG)
+      {
+        PendingMessage = true;
+        PendingEvent.EventType = ES_PRINT_MSG;
+        PendingEvent.EventParam = ThisEvent.EventParam;
       }
     }
     break;

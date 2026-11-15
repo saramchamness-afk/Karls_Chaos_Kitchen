@@ -31,6 +31,7 @@
 #include "ES_DeferRecall.h"
 #include "FSM.h"
 #include "BTN_HAL.h"
+#include "MSG_Service.h"
 //#include "ES_Port.h"
 //#include "terminal.h"
 
@@ -112,6 +113,9 @@ static uint8_t targetZone;
 static uint8_t cookCount;
 static bool roundActive;
 static uint8_t targetZone, cookCount, roundCount;
+
+// Print Display Message
+static ES_Event_t print;
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
@@ -207,7 +211,9 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         LED_ON(WELCOME_BTN);
         StationLEDState = true;
         ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
-        // print welcome message or instructions
+        print.EventType = ES_PRINT_MSG;
+        print.EventParam = WelcomeMessage;
+        PostMSG_Service(print);
 
         // init topping sequence
         //ToppingSequence();
