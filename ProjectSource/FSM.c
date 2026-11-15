@@ -238,20 +238,20 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
             // print station message to LED Display
             ES_Timer_InitTimer(TOPPING_SERVICE_TIMER, THREE_SEC); // wait 3 sec before showing sequence
-            if(NewSequence){
-              // seed with the time the player pressed start so each game differs
-              srand(ES_Timer_GetTime());
+            if(NewSequence){ // may not be necessary
+              srand(ES_Timer_GetTime()); // seed with the time the player pressed start so each game differs
               ToppingSequence();
               NewSequence = false;
             }
             CurrentState = ShowingSequence;
+            DB_printf("\rWelcome button pressed, moving to ShowingSequence\r\n");
           }
         break;
       }
     break;
 
     case ShowingSequence:
-      DB_printf("\rMoved to ShowingSequence\r\n");
+      DB_printf("\rCurrentState = ShowingSequence\r\n");
       switch(ThisEvent.EventType)
       {
         case ES_TIMEOUT:
@@ -272,9 +272,9 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
               sequenceIndex++;
 
               if (sequenceIndex >= TOPPING_SUCCESS) {
-                // toppingCount = 0; //reset count for next round (move to init & end of reading sequence?)
+                sequenceIndex = 0; // reset for next shwoing
                 CurrentState = ReadingSequence;
-                DB_printf("\rFinished showing sequence\r\n");
+                DB_printf("\rFinished showing sequence, moving to ReadingSequence\r\n");
                 break;
               }
 
@@ -285,34 +285,15 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           }
         break;
         case ES_BTN_RELEASED:
-          // turn off the LED of whichever button was released, regardless of
-          // what ActiveButton currently holds (it may have been overwritten
-          // by a later press while this one was still held)
+          // turn off the LED if the player pressed the wrong button, prompting the movement back to ShowingSequence
           if (ThisEvent.EventParam != WELCOME){
             LED_OFF(ThisEvent.EventParam + BUTTON_ENUM_2_LED_ENUM);
           }
-          DB_printf("\rButton LED turned off from ShowingSequence\r\n");
         break;
       }
     break;
 
-    /* case NextTopping:
-      switch(ThisEvent.EventType)
-      {
-        case ES_TIMEOUT:
-          if(ThisEvent.EventParam == STATION_LED_TIMER){
-            ToggleStationLED(TOPPING_STATION);
-            ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
-          }
-        break;
-        case ES_BTN_PRESSED:
-          if(ThisEvent.EventParam == YEL){CurrentState = Wait4Button;}
-        break;
-      }
-    break; */
-
     case ReadingSequence:
-      // toppingCount = 0; //reset count every round
       switch(ThisEvent.EventType)
       {
         case ES_TIMEOUT:
@@ -346,7 +327,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             CurrentState = ShowingSequence; //reset for next round
             toppingCount = 0;
             // restart the replay from the first topping
-            sequenceIndex = 0;
+            // sequenceIndex = 0;
             ToppingLEDon = false;
             // the replay is driven by this timer, so it must be restarted
             ES_Timer_InitTimer(TOPPING_SERVICE_TIMER, ONE_SEC);
@@ -494,6 +475,7 @@ static uint8_t ToppingSequence(void) {
     toppingArray[i] = (rand() % (max - min + 1)) + min; //rand num between 4 and 6
     printf("%d ", toppingArray[i]);
   }
+  printf("\r\n");
 }
 
  //Cooking station

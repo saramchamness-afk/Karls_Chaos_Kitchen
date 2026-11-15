@@ -3,7 +3,7 @@
     "mplab.clangd.arguments": [
         "--header-insertion=never"
     ],
-    "mplab.clangd.path": "/Applications/microchip/xc32/v6.00/bin/xc32-clangd",
+    "mplab.clangd.path": "c:\\Program Files\\Microchip\\xc32\\v6.00\\bin\\xc32-clangd.exe",
     "memory-inspector.debugTypes": [
         "arm-debugger",
         "embedded-debug",
