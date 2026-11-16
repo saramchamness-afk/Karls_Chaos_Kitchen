@@ -55,6 +55,9 @@
 #define THREE_SEC (ONE_SEC * 3)
 #define FIVE_SEC (ONE_SEC * 5)
 
+//global defines
+#define CHECK_TIME 1000 //1s
+
 // Topping Station Defines
 #define BUTTON_ENUM_2_LED_ENUM 3
 
@@ -102,6 +105,8 @@ static uint8_t MyPriority;
 
 // general FSM variables
 static bool StationLEDState;
+static uint32_t StartTime; //time at start of play
+static uint32_t GameTime; //total gameplay time
 
 // topping station variables
 bool NewSequence;
@@ -225,6 +230,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
 
   switch (CurrentState)
   {
+  
     case InitPState:        // If current state is initial Psedudo State
       if (ThisEvent.EventType == ES_INIT)    // only respond to ES_Init
       {
@@ -281,6 +287,11 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             }
             CurrentState = ShowingSequence;
             DB_printf("\rWelcome button pressed, moving to ShowingSequence\r\n");
+
+            //start global timer
+            StartTime = ES_Timer_GetTime();
+            ES_Timer_InitTimer(GLOBAL_TIMER, CHECK_TIME);
+
           }
         break;
       }
@@ -572,6 +583,8 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
     break;
 
     case GameComplete:
+      GameTime = ES_Timer_GetTime() - StartTime;
+      DB_printf("Time it took to make a pizza: %d\r\n", GameTime);
       CurrentState = Wait2Start;
     break;
 
