@@ -237,7 +237,7 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
           DM_AddChar2DisplayBuffer(Display_1, NextChar); // add character to buffer
           DM_TakeDisplayUpdateStep(Display_1); // take first display update step
           LEDState = UpdatingDisplay;
-          ThisEvent.EventType = ES_UPDATE_DISP;
+          ThisEvent.EventType = ES_UPDATE_DISP_1;
           PostMSG_Service(ThisEvent);
         }
         else{ // message finished printing
@@ -251,7 +251,7 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
     break;
     case UpdatingDisplay:
     {
-      if(ThisEvent.EventType == ES_UPDATE_DISP)
+      if(ThisEvent.EventType == ES_UPDATE_DISP_1)
       {
         if(DM_TakeDisplayUpdateStep(Display_1) == true){
           ES_Timer_InitTimer(MSG_SERVICE_TIMER, SCROLL_TIME);
@@ -262,7 +262,7 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
           }
         }
         else{
-          ThisEvent.EventType = ES_UPDATE_DISP;
+          ThisEvent.EventType = ES_UPDATE_DISP_1;
           PostMSG_Service(ThisEvent);
         }
       }

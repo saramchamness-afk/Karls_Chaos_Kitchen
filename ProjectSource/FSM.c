@@ -32,6 +32,7 @@
 #include "FSM.h"
 #include "BTN_HAL.h"
 #include "MSG_Service.h"
+#include "Time_Display_Service.h"
 //#include "ES_Port.h"
 //#include "terminal.h"
 
@@ -143,6 +144,9 @@ static bool lastIRState = true; //true = no IR detected, false = IR detected
 // Print Display Message
 static ES_Event_t print;
 
+// Timer Display Event
+static ES_Event_t PrintTime;
+
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
  Function
@@ -247,6 +251,11 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         print.EventType = ES_PRINT_MSG;
         print.EventParam = WelcomeMessage;
         PostMSG_Service(print);
+
+        // print time 00 to display
+        PrintTime.EventType = ES_NEW_TIME;
+        PrintTime.EventParam = '0';
+        Post_Time_Display_Service(PrintTime);
 
         // init topping sequence
         //ToppingSequence();

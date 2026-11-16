@@ -33,7 +33,7 @@
 /****************************************************************************/
 // This macro determines that nuber of services that are *actually* used in
 // a particular application. It will vary in value from 1 to MAX_NUM_SERVICES
-#define NUM_SERVICES 5
+#define NUM_SERVICES 6
 
 /****************************************************************************/
 // These are the definitions for Service 0, the lowest priority service.
@@ -109,13 +109,13 @@
 // These are the definitions for Service 5
 #if NUM_SERVICES > 5
 // the header file with the public function prototypes
-#define SERV_5_HEADER "TestHarnessService5.h"
+#define SERV_5_HEADER "Time_Display_Service.h"
 // the name of the Init function
-#define SERV_5_INIT InitTestHarnessService5
+#define SERV_5_INIT Init_Time_Display_Service
 // the name of the run function
-#define SERV_5_RUN RunTestHarnessService5
+#define SERV_5_RUN Run_Time_Display_Service
 // How big should this services Queue be?
-#define SERV_5_QUEUE_SIZE 3
+#define SERV_5_QUEUE_SIZE 5
 #endif
 
 /****************************************************************************/
@@ -267,7 +267,9 @@ typedef enum
   ES_BTN_FALL,  
   ES_PRINT_MSG,
   ES_NEW_CHAR,
-  ES_UPDATE_DISP,           /* tells LED service to continue updating the display */        
+  ES_UPDATE_DISP_1,           /* tells LED service to continue updating the display */
+  ES_UPDATE_DISP_2,           /* tells LED service to continue updating the display */
+  ES_NEW_TIME,       
   ES_ENTRY,                 /* used as example in HSMTemplate, adding here for successful CMake */
   ES_ENTRY_HISTORY,         /* example in HSMTemplate */
   ES_EXIT,                   /* example in HSMTemplate */
@@ -330,7 +332,7 @@ typedef enum
 #define TIMER_UNUSED ((pPostFunc)0)
 #define TIMER0_RESP_FUNC TIMER_UNUSED
 #define TIMER1_RESP_FUNC TIMER_UNUSED
-#define TIMER2_RESP_FUNC TIMER_UNUSED
+#define TIMER2_RESP_FUNC Post_Time_Display_Service
 #define TIMER3_RESP_FUNC PostFSM
 #define TIMER4_RESP_FUNC PostFSM
 #define TIMER5_RESP_FUNC PostFSM
@@ -352,6 +354,7 @@ typedef enum
 // the timer number matches where the timer event will be routed
 // These symbolic names should be changed to be relevant to your application
 
+#define TIME_DISPLAY_TIMER 2
 #define GLOBAL_TIMER 3
 #define MIC_TIMER 4
 #define STATION_LED_TIMER 5
