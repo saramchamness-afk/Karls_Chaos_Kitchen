@@ -331,7 +331,7 @@ typedef enum
 #define TIMER0_RESP_FUNC TIMER_UNUSED
 #define TIMER1_RESP_FUNC TIMER_UNUSED
 #define TIMER2_RESP_FUNC TIMER_UNUSED
-#define TIMER3_RESP_FUNC TIMER_UNUSED
+#define TIMER3_RESP_FUNC PostFSM
 #define TIMER4_RESP_FUNC PostFSM
 #define TIMER5_RESP_FUNC PostFSM
 #define TIMER6_RESP_FUNC PostFSM
@@ -352,6 +352,7 @@ typedef enum
 // the timer number matches where the timer event will be routed
 // These symbolic names should be changed to be relevant to your application
 
+#define GLOBAL_TIMER 3
 #define MIC_TIMER 4
 #define STATION_LED_TIMER 5
 #define Cooking_Dwell_Timer 6
