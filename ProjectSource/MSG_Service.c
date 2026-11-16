@@ -58,6 +58,7 @@
 #define ENTER_TIMEOUT  ((MyPriority<<3)|2)
 
 #define COL_PER_CHAR 4
+#define COL_2_SCROLL 2
 
 #define NUM_MESSAGES 6
 
@@ -209,7 +210,7 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
           MessageIndex = 0;
           PushMessage = false;
           PushIndex = 0;
-          DM_ClearDisplayBuffer();
+          DM_ClearDisplayBuffer(Display_1);
           MessageNum = ThisEvent.EventParam;
           ThisEvent.EventType = ES_NEW_CHAR;
         }
@@ -232,9 +233,9 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
           MessageIndex++;
         }
         if(NextChar != '\0'){
-          DM_ScrollDisplayBuffer(COL_PER_CHAR); // scroll buffer 4 columns
-          DM_AddChar2DisplayBuffer(NextChar); // add character to buffer
-          DM_TakeDisplayUpdateStep(); // take first display update step
+          DM_ScrollDisplayBuffer(Display_1, COL_PER_CHAR); // scroll buffer 4 columns
+          DM_AddChar2DisplayBuffer(Display_1, NextChar); // add character to buffer
+          DM_TakeDisplayUpdateStep(Display_1); // take first display update step
           LEDState = UpdatingDisplay;
           ThisEvent.EventType = ES_UPDATE_DISP;
           PostMSG_Service(ThisEvent);
@@ -252,7 +253,7 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
     {
       if(ThisEvent.EventType == ES_UPDATE_DISP)
       {
-        if(DM_TakeDisplayUpdateStep() == true){
+        if(DM_TakeDisplayUpdateStep(Display_1) == true){
           ES_Timer_InitTimer(MSG_SERVICE_TIMER, SCROLL_TIME);
           LEDState = Idle;
           if(PendingMessage){

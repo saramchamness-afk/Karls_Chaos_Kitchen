@@ -232,9 +232,12 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         // transition from the initial pseudo-state into the actual
         // initial state
 
+        // flash welcome button
         LED_ON(WELCOME_BTN);
         StationLEDState = true;
         ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
+
+        // print welcome message
         print.EventType = ES_PRINT_MSG;
         print.EventParam = WelcomeMessage;
         PostMSG_Service(print);
@@ -266,6 +269,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             LED_ON(TOPPING_STATION);
             StationLEDState = true;
             ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
+
             // print station message to LED Display
             print.EventParam = ToppingMessage;
             PostMSG_Service(print);
@@ -356,7 +360,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
               //reset for next round
               toppingCount = 0;
               NewSequence = true; // generate new sequence next time you enter showing sequence
-              // print new display messsage
+              // print cooking messsage
               print.EventParam = CookingMessage;
               PostMSG_Service(print);
               // change station LED
@@ -386,7 +390,6 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           DB_printf("\rButton LED turned off from ReadingSequence\r\n");
         break;
       }
-      // CurrentState = ButtonPress;
     break;
 
     case PotIdle:
@@ -436,7 +439,11 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           break;
 
         case ES_TIMEOUT:
-          if (ThisEvent.EventParam == Cooking_Dwell_Timer)
+          if(ThisEvent.EventParam == STATION_LED_TIMER){
+            ToggleStationLED(COOKING_STATION);
+            ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
+          }
+          else if (ThisEvent.EventParam == Cooking_Dwell_Timer)
           {
             if (roundActive && (currentZone == targetZone)) {
               DB_printf("Cooking done in zone %d\r\n", currentZone);
@@ -716,8 +723,18 @@ static void EndRound(bool hit)
   if (cookCount >= COOKING_SUCCESS)
   {
     DB_printf("\r Success. Moving to CheckDecibel  count = %d\r\n", cookCount); //test
-
     CurrentState = CheckDecibel;
+
+    // print yes chef message
+    print.EventParam = YesChefMessage;
+    PostMSG_Service(print);
+
+    // change station LED
+    LED_OFF(COOKING_STATION);
+    LED_ON(YES_CHEF_STATION);
+    StationLEDState = true;
+    ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
+
     ES_Timer_InitTimer(MIC_TIMER, HUND_SEC); // start sampling the mic
   }
   else

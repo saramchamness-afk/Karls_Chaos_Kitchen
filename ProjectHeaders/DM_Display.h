@@ -9,6 +9,13 @@
 #ifndef DM_DISPLAY_H
 #define	DM_DISPLAY_H
 
+typedef enum
+{
+   Display_1,
+   Display_2,
+   NUM_DISPLAYS
+}Display_t;
+
 /****************************************************************************
  Function
   DM_TakeInitDisplayStep
@@ -34,7 +41,7 @@ Example
    while ( false == DM_TakeInitDisplayStep() )
    {} // note this example is for non-event-driven code
 ****************************************************************************/
-bool DM_TakeInitDisplayStep( void );
+bool DM_TakeInitDisplayStep( Display_t WhichDisplay );
 
 
 /****************************************************************************
@@ -53,7 +60,7 @@ bool DM_TakeInitDisplayStep( void );
 Example
    BDM_ClearDisplayBuffer();
 ****************************************************************************/
-void DM_ClearDisplayBuffer( void );
+void DM_ClearDisplayBuffer( Display_t WhichDisplay );
 
 /****************************************************************************
  Function
@@ -72,7 +79,7 @@ void DM_ClearDisplayBuffer( void );
 Example
    DM_ScrollDisplayBuffer(4);
 ****************************************************************************/
-void DM_ScrollDisplayBuffer( uint8_t NumCols2Scroll);
+void DM_ScrollDisplayBuffer( Display_t WhichDisplay, uint8_t NumCols2Scroll);
 
 /****************************************************************************
  Function
@@ -92,7 +99,7 @@ Example
    while (false == DM_TakeDisplayUpdateStep())
    {} // note this example is for non-event-driven code
 ****************************************************************************/
-bool DM_TakeDisplayUpdateStep( void );
+bool DM_TakeDisplayUpdateStep( Display_t WhichDisplay );
 
 
 /****************************************************************************
@@ -112,7 +119,7 @@ bool DM_TakeDisplayUpdateStep( void );
 Example
    DM_AddChar2DisplayBuffer('A');
 ****************************************************************************/
-void DM_AddChar2DisplayBuffer( unsigned char Char2Display);
+void DM_AddChar2DisplayBuffer( Display_t WhichDisplay, unsigned char Char2Display);
 
 /****************************************************************************
  Function
@@ -132,7 +139,7 @@ void DM_AddChar2DisplayBuffer( unsigned char Char2Display);
 Example
    DM_PutDataInBufferRow(0x00000001, 0);
 ****************************************************************************/
-bool DM_PutDataIntoBufferRow( uint32_t Data2Insert, uint8_t WhichRow);
+bool DM_PutDataIntoBufferRow( Display_t WhichDisplay, uint32_t Data2Insert, uint8_t WhichRow);
 
 /****************************************************************************
  Function
@@ -152,7 +159,7 @@ bool DM_PutDataIntoBufferRow( uint32_t Data2Insert, uint8_t WhichRow);
 Example
    DM_QueryRowData(0,&ReturnedValue);
 ****************************************************************************/
-bool DM_QueryRowData( uint8_t RowToQuery, uint32_t * pReturnValue);
+bool DM_QueryRowData( Display_t WhichDisplay, uint8_t RowToQuery, uint32_t * pReturnValue);
 
 #endif	/* DM_DISPLAY_H */
 

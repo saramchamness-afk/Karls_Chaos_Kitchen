@@ -56,7 +56,8 @@ typedef enum {
 
 typedef enum {
   SPI_DEVICE_NONE = 0,    // no CS pin driven (e.g. shift register)
-  SPI_DEVICE_DISPLAY,
+  SPI_DEVICE_DISPLAY_1,
+  SPI_DEVICE_DISPLAY_2,
   SPI_NUM_DEVICES         // sentinel: number of devices, keep last
 } SPI_Device_t;
 

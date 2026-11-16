@@ -20,9 +20,10 @@
 #include "FontStuff.h"
 
 /*----------------------------- Module Defines ----------------------------*/
+#define MAP_DISP_TO_DEV 1
 #define NumModules 4
 #define NUM_ROWS   8
-#define NUM_ROWS_IN_FONT 6
+#define NUM_ROWS_IN_FONT 8
 #define DM_START_SHUTDOWN 0x0C00
 #define DM_END_SHUTDOWN   0x0C01
 #define DM_DISABLE_CODEB  0x0900
@@ -45,16 +46,16 @@ typedef enum { DM_StepStartShutdown = 0, DM_StepFillBufferZeros,
 }InitStep_t;
 
 /*---------------------------- Module Functions ---------------------------*/
-static void sendCmd( uint16_t Cmd2Send );
-static void sendRow( uint8_t RowNum, DM_Row_t RowData );
+static void sendCmd( Display_t WhichDisplay, uint16_t Cmd2Send );
+static void sendRow( Display_t WhichDisplay, uint8_t RowNum, DM_Row_t RowData );
 
 /*---------------------------- Module Variables ---------------------------*/
 // We make the display buffer from an array of these unions, one for each 
 // row in the display
-static DM_Row_t DM_Display[NUM_ROWS];
+static DM_Row_t DM_Displays[NUM_DISPLAYS][NUM_ROWS];
 
-// this is the state variable for tracking init steps
-static InitStep_t CurrentInitStep =  DM_StepStartShutdown;
+// these are the state variables for tracking init steps, one per display
+static InitStep_t CurrentInitStep[NUM_DISPLAYS] = { DM_StepStartShutdown, DM_StepStartShutdown };
 
 // In order to keep up with the display at 10MHz, the bit reverse operation
 // must be as fast as possible, hence the look-up table approach is the only
@@ -99,64 +100,64 @@ static const uint8_t BitReverseTable256[] =
     Copy our display buffer to the display, return false
     Finally, bring it out of shutdown and return true
 ****************************************************************************/
-bool DM_TakeInitDisplayStep( void )
+bool DM_TakeInitDisplayStep( Display_t WhichDisplay )
 {
-    static uint8_t rowIndex = 0;
-    bool ReturnVal = false;
+  if (WhichDisplay >= NUM_DISPLAYS) return false; // reject invalid Display Number
+  bool ReturnVal = false;
+
+  switch (CurrentInitStep[WhichDisplay])
+  {
+  case DM_StepStartShutdown:
+    // First, bring put it in shutdown to disable all displays
+    sendCmd(WhichDisplay, DM_START_SHUTDOWN);
+    CurrentInitStep[WhichDisplay]++;
+    break; // move on to next step
     
-    switch (CurrentInitStep)
+  case DM_StepFillBufferZeros:
+    // fill the buffer with Zeros
+    DM_ClearDisplayBuffer(WhichDisplay);
+    CurrentInitStep[WhichDisplay]++;
+    break; // move on to next step
+    
+  case DM_StepDisableCodeB:
+    // Next Disable Code B decoding for all digits
+    sendCmd(WhichDisplay, DM_DISABLE_CODEB);
+    CurrentInitStep[WhichDisplay]++;
+    break; // move on to next step
+
+  case DM_StepEnableScanAll:
+    // Then, enable scanning for all digits
+    sendCmd(WhichDisplay, DM_ENABLE_SCAN);
+    CurrentInitStep[WhichDisplay]++;
+    break; // move on to next step
+
+  case DM_StepSetBrighness:
+    // The next setup step is to set the brightness to minimum
+    sendCmd(WhichDisplay, DM_SET_BRIGHT);
+    CurrentInitStep[WhichDisplay]++;
+    break; // move on to next step
+
+  case DM_StepCopyBuffer2Display: // copy our display buffer to the display
+    if (true == DM_TakeDisplayUpdateStep(WhichDisplay))
     {
-    case DM_StepStartShutdown:
-      // First, bring put it in shutdown to disable all displays
-      sendCmd(DM_START_SHUTDOWN);
-      CurrentInitStep++;
-      break; // move on to next step
-      
-    case DM_StepFillBufferZeros:
-      // fill the buffer with Zeros
-      DM_ClearDisplayBuffer();
-      CurrentInitStep++;
-      break; // move on to next step
-      
-    case DM_StepDisableCodeB:
-      // Next Disable Code B decoding for all digits
-      sendCmd(DM_DISABLE_CODEB);
-      CurrentInitStep++;
-      break; // move on to next step
-
-    case DM_StepEnableScanAll:
-      // Then, enable scanning for all digits
-      sendCmd(DM_ENABLE_SCAN);
-      CurrentInitStep++;
-      break; // move on to next step
-
-    case DM_StepSetBrighness:
-      // The next setup step is to set the brightness to minimum
-      sendCmd(DM_SET_BRIGHT);
-      CurrentInitStep++;
-      break; // move on to next step
-
-    case DM_StepCopyBuffer2Display: // copy our display buffer to the display
-      if (true == DM_TakeDisplayUpdateStep())
-      {
-        CurrentInitStep++; // move on to next step
-      }
-      else
-      {}
-      break;
-      
-    case DM_StepEndShutdown:  
-      // Finally, bring it out of shutdown
-      sendCmd(DM_END_SHUTDOWN);
-      CurrentInitStep = DM_StepStartShutdown; // prepare for a re-init
-      ReturnVal = true; // let the caller know that we are done
-      break;
-      
-    default:
-      break;
+      CurrentInitStep[WhichDisplay]++; // move on to next step
     }
+    else
+    {}
+    break;
     
-    return ReturnVal;
+  case DM_StepEndShutdown:  
+    // Finally, bring it out of shutdown
+    sendCmd(WhichDisplay, DM_END_SHUTDOWN);
+    CurrentInitStep[WhichDisplay] = DM_StepStartShutdown; // prepare for a re-init
+    ReturnVal = true; // let the caller know that we are done
+    break;
+    
+  default:
+    break;
+  }
+  
+  return ReturnVal;
 }
 
 /****************************************************************************
@@ -167,17 +168,19 @@ bool DM_TakeInitDisplayStep( void )
   Copies the contents of the display buffer to the MAX7219 controllers 1 row
   per call.
 ****************************************************************************/
-bool DM_TakeDisplayUpdateStep( void )
+bool DM_TakeDisplayUpdateStep( Display_t WhichDisplay )
 {
+    if (WhichDisplay >= NUM_DISPLAYS) return false; // reject invalid Display Number
     bool ReturnVal = false;
-    static int8_t WhichRow = 0;
-    
-    sendRow(WhichRow, DM_Display[WhichRow]);
-    // your code  to check when we are done sending rows goes here 
+    static uint8_t NextRow[NUM_DISPLAYS] = {0}; // one row counter per display
+    uint8_t WhichRow = NextRow[WhichDisplay];
+
+    sendRow(WhichDisplay, WhichRow, DM_Displays[WhichDisplay][WhichRow]);
     WhichRow++;
     if(WhichRow == NUM_ROWS){
       ReturnVal = true; // show we are done
       WhichRow = 0;} // set up for next update
+    NextRow[WhichDisplay] = WhichRow; // save progress for this display
     return ReturnVal;
 }
 
@@ -189,14 +192,15 @@ bool DM_TakeDisplayUpdateStep( void )
   Scrolls the contents of the display buffer by the indicated number of 
   columns. Makes use of the FullRow member to scroll all modules at once
 ****************************************************************************/
-void DM_ScrollDisplayBuffer( uint8_t NumCols2Scroll)
+void DM_ScrollDisplayBuffer( Display_t WhichDisplay, uint8_t NumCols2Scroll)
 {
-    uint8_t WhichRow;
-    for(int i=0; i < NumCols2Scroll; i++){
-      for(WhichRow=0; WhichRow < NUM_ROWS; WhichRow++){
-        DM_Display[WhichRow].FullRow = DM_Display[WhichRow].FullRow << 1;
-      }
+  if (WhichDisplay >= NUM_DISPLAYS) return; // reject invalid Display Number
+  uint8_t WhichRow;
+  for(int i=0; i < NumCols2Scroll; i++){
+    for(WhichRow=0; WhichRow < NUM_ROWS; WhichRow++){
+      DM_Displays[WhichDisplay][WhichRow].FullRow = DM_Displays[WhichDisplay][WhichRow].FullRow << 1;
     }
+  }
 }
 
 /****************************************************************************
@@ -207,12 +211,13 @@ void DM_ScrollDisplayBuffer( uint8_t NumCols2Scroll)
   Copies the bitmap data from the font file into the rows of the frame buffer
   at the right-most character position in the buffer  
 ****************************************************************************/
-void DM_AddChar2DisplayBuffer( unsigned char Char2Display)
+void DM_AddChar2DisplayBuffer( Display_t WhichDisplay, unsigned char Char2Display)
 {
-    uint8_t WhichRow;
-    for (WhichRow=0; WhichRow < NUM_ROWS_IN_FONT; WhichRow++){
-        DM_Display[WhichRow].ByBytes[0]  |= getFontLine(Char2Display, WhichRow);
-      }
+  if (WhichDisplay >= NUM_DISPLAYS) return; // reject invalid Display Number
+  uint8_t WhichRow;
+  for (WhichRow=0; WhichRow < NUM_ROWS_IN_FONT; WhichRow++){
+      DM_Displays[WhichDisplay][WhichRow].ByBytes[0]  |= getFontLine(Char2Display, WhichRow);
+    }
     
 }
 
@@ -223,10 +228,11 @@ void DM_AddChar2DisplayBuffer( unsigned char Char2Display)
  Description
   Clears the contents of the display buffer by filling it with zeros.
 ****************************************************************************/
-void DM_ClearDisplayBuffer( void )
+void DM_ClearDisplayBuffer( Display_t WhichDisplay )
 {
+  if (WhichDisplay >= NUM_DISPLAYS) return; // reject invalid Display Number
   uint8_t rowIndex;
-  for (rowIndex = 0; rowIndex < NUM_ROWS; rowIndex++) DM_Display[rowIndex].FullRow = 0;
+  for (rowIndex = 0; rowIndex < NUM_ROWS; rowIndex++) DM_Displays[WhichDisplay][rowIndex].FullRow = 0;
 }
 
 /****************************************************************************
@@ -237,11 +243,12 @@ void DM_ClearDisplayBuffer( void )
   Copies the raw data from the Data2Insert parameter into the specified row 
   of the frame buffer 
 ****************************************************************************/
-bool DM_PutDataIntoBufferRow( uint32_t Data2Insert, uint8_t WhichRow)
+bool DM_PutDataIntoBufferRow( Display_t WhichDisplay, uint32_t Data2Insert, uint8_t WhichRow)
 {
+  if (WhichDisplay >= NUM_DISPLAYS) return false; // reject invalid Display Number
   bool ReturnVal = true;
   if (WhichRow >= NUM_ROWS) ReturnVal = false; // test for legal row
-  else {DM_Display[WhichRow].FullRow = Data2Insert;} // legal row, so stuff the data into the buffer
+  else {DM_Displays[WhichDisplay][WhichRow].FullRow = Data2Insert;} // legal row, so stuff the data into the buffer
   return ReturnVal;
 }
 
@@ -253,11 +260,12 @@ bool DM_PutDataIntoBufferRow( uint32_t Data2Insert, uint8_t WhichRow)
   copies the contents of the specified row of the frame buffer into the
  location pointed to by pReturnValue
 ****************************************************************************/
-bool DM_QueryRowData( uint8_t RowToQuery, uint32_t * pReturnValue)
+bool DM_QueryRowData( Display_t WhichDisplay, uint8_t RowToQuery, uint32_t * pReturnValue)
 {
+  if (WhichDisplay >= NUM_DISPLAYS) return false; // reject invalid Display Number
   bool ReturnVal = true;
   if (RowToQuery >= NUM_ROWS) ReturnVal = false; // test for legal row
-  else {*pReturnValue = DM_Display[RowToQuery].FullRow;} // legal row, so grab the data from the buffer
+  else {*pReturnValue = DM_Displays[WhichDisplay][RowToQuery].FullRow;} // legal row, so grab the data from the buffer
   return ReturnVal;
 }
 
@@ -274,14 +282,14 @@ bool DM_QueryRowData( uint8_t RowToQuery, uint32_t * pReturnValue)
   Send a single command to all 4 modules and waits for the SS to rise to
   indicate completion.
 ****************************************************************************/
-static void sendCmd( uint16_t Cmd2Send )
+static void sendCmd( Display_t WhichDevice, uint16_t Cmd2Send )
 {
     uint8_t index;
     for (index = 0; index <= (NumModules-2); index++)
     {
-        SPIOperate_SPI1_Send16(SPI_DEVICE_DISPLAY, Cmd2Send);
+        SPIOperate_SPI1_Send16(WhichDevice+MAP_DISP_TO_DEV, Cmd2Send);
     }
-    SPIOperate_SPI1_Send16Wait(SPI_DEVICE_DISPLAY, Cmd2Send);
+    SPIOperate_SPI1_Send16Wait(WhichDevice+MAP_DISP_TO_DEV, Cmd2Send);
 }
 
 /****************************************************************************
@@ -292,7 +300,7 @@ static void sendCmd( uint16_t Cmd2Send )
   Sends a row of data to the 4-module cluster. Translates from the logical
  row number to the MAX7219 row numbers (mirrors)
 ****************************************************************************/
-static void sendRow( uint8_t RowNum, DM_Row_t RowData )
+static void sendRow( Display_t WhichDevice, uint8_t RowNum, DM_Row_t RowData )
 {
      uint8_t index;
     // The rows on the display are mirrored relative to the rows in the memory
@@ -300,12 +308,12 @@ static void sendRow( uint8_t RowNum, DM_Row_t RowData )
     // loop through, sending the first 3 values as fast as possible
     for (index = 0; index <= (NumModules-2); index++)
     {
-        SPIOperate_SPI1_Send16(SPI_DEVICE_DISPLAY,
+        SPIOperate_SPI1_Send16(WhichDevice+MAP_DISP_TO_DEV,
                               ((((uint16_t)RowNum+1)<<8) |
                               BitReverseTable256[(RowData.ByBytes[index])]));
     }
     // then send the final byte, wait for it to finish, and release CS
-    SPIOperate_SPI1_Send16Wait(SPI_DEVICE_DISPLAY,
+    SPIOperate_SPI1_Send16Wait(WhichDevice+MAP_DISP_TO_DEV,
                           ((((uint16_t)RowNum+1)<<8) |
                               BitReverseTable256[(RowData.ByBytes[index])]));
 }

@@ -124,7 +124,8 @@ static SPI_PinMap_t const LegalSDOxPins[] = { SPI_NO_PIN, SPI_RPA1, SPI_RPA2,
 // reassigned; other devices get their pin from SPISetup_AssignDeviceCSPin.
 static SPI_PinMap_t DeviceCSPin[SPI_NUM_DEVICES] = {
   [SPI_DEVICE_NONE]    = SPI_NO_PIN,
-  [SPI_DEVICE_DISPLAY] = SPI_NO_PIN
+  [SPI_DEVICE_DISPLAY_1] = SPI_NO_PIN,
+  [SPI_DEVICE_DISPLAY_2] = SPI_NO_PIN
 };
 
 /*------------------------------ Module Code ------------------------------*/

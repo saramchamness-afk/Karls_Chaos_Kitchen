@@ -39,7 +39,8 @@ void main(void)
   SPISetup_SetXferWidth(SPI_SPI1, SPI_16BIT);
   SPISetup_SetBitTime(SPI_SPI1, 10000); // 100 kHz bit clock (10,000 ns period)
   SPISetup_MapSSOutput(SPI_SPI1, SPI_NO_PIN);          // hardware SS off: software CS
-  SPISetup_AssignDeviceCSPin(SPI_DEVICE_DISPLAY, SPI_RPA0);  // display CS on RA0
+  SPISetup_AssignDeviceCSPin(SPI_DEVICE_DISPLAY_1, SPI_RPA0);  // display 1 CS on RA0
+  SPISetup_AssignDeviceCSPin(SPI_DEVICE_DISPLAY_2, SPI_RPA4);  // display 1 CS on RA0
   SPISetup_MapSDOutput(SPI_SPI1, SPI_RPA1); // assing A1 to SDO for SPI
   // Configure latch pin for the LED shift register
   LatchPin_Config(SPI_RPB10);
@@ -48,9 +49,14 @@ void main(void)
   SPISetup_EnableSPI(SPI_SPI1);
 
   // initialize display
-  bool DM_init = false;
-  while(!DM_init){
-      DM_init = DM_TakeInitDisplayStep();
+  bool DM_init_1 = false;
+  while(!DM_init_1){
+      DM_init_1 = DM_TakeInitDisplayStep(Display_1);
+  }
+
+  bool DM_init_2 = false;
+  while(!DM_init_2){
+      DM_init_2 = DM_TakeInitDisplayStep(Display_2);
   }
 
   // initialize button input pins
