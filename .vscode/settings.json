@@ -10,5 +10,6 @@
         "gdb",
         "gdbtarget",
         "mplab-core-da"
-    ]
+    ],
+    "cmake.sourceDirectory": "C:/Users/saram/GitRepos/Karls_Chaos_Kitchen/cmake/Karls_Chaos_Kitchen/default.production"
 }
