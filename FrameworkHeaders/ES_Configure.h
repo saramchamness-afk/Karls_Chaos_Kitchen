@@ -33,7 +33,7 @@
 /****************************************************************************/
 // This macro determines that nuber of services that are *actually* used in
 // a particular application. It will vary in value from 1 to MAX_NUM_SERVICES
-#define NUM_SERVICES 4
+#define NUM_SERVICES 5
 
 /****************************************************************************/
 // These are the definitions for Service 0, the lowest priority service.
@@ -96,11 +96,11 @@
 // These are the definitions for Service 4
 #if NUM_SERVICES > 4
 // the header file with the public function prototypes
-#define SERV_4_HEADER "TestHarnessService4.h"
+#define SERV_4_HEADER "TREATService.h"
 // the name of the Init function
-#define SERV_4_INIT InitTestHarnessService4
+#define SERV_4_INIT InitTREATService
 // the name of the run function
-#define SERV_4_RUN RunTestHarnessService4
+#define SERV_4_RUN RunTREATService
 // How big should this services Queue be?
 #define SERV_4_QUEUE_SIZE 3
 #endif
@@ -274,11 +274,15 @@ typedef enum
 
   /*Cooking station*/
   ES_POT_MOVED,             //potentiometer value changed
-  ES_COOKING_COMPLETE,      //transition to yes chef station
 
-  /*Topping station*/
+  /*TREAT station*/
+  ES_EVENT_MIC,
+  ES_EVENT_AVG,
+  ES_EVENT_YESCHEF,
   ES_IR_DETECTED,           //IR sensor detected
-  ES_IR_NOT_DETECTED        //IR sensor not detected
+  ES_IR_NOT_DETECTED,        //IR sensor not detected
+  ES_MOTOR_ON,              //motor on in TREATService
+  ES_MOTOR_OFF              //motor off in TREATService
 
 }ES_EventType_t;
 
@@ -315,7 +319,7 @@ typedef enum
 /****************************************************************************/
 // This is the list of event checking functions
 #define EVENT_CHECK_LIST Check4Keystroke, CheckWelcomeButton, CheckRedButton, \
-  CheckYellowButton, CheckGreenButton, Check4PotMoved
+  CheckYellowButton, CheckGreenButton, Check4PotMoved, Check4IRSensor
 
 /****************************************************************************/
 // These are the definitions for the post functions to be executed when the
@@ -328,7 +332,7 @@ typedef enum
 #define TIMER1_RESP_FUNC TIMER_UNUSED
 #define TIMER2_RESP_FUNC TIMER_UNUSED
 #define TIMER3_RESP_FUNC TIMER_UNUSED
-#define TIMER4_RESP_FUNC TIMER_UNUSED
+#define TIMER4_RESP_FUNC PostFSM
 #define TIMER5_RESP_FUNC PostFSM
 #define TIMER6_RESP_FUNC PostFSM
 #define TIMER7_RESP_FUNC PostFSM
@@ -348,6 +352,7 @@ typedef enum
 // the timer number matches where the timer event will be routed
 // These symbolic names should be changed to be relevant to your application
 
+#define MIC_TIMER 4
 #define STATION_LED_TIMER 5
 #define Cooking_Dwell_Timer 6
 #define TOPPING_SERVICE_TIMER 7

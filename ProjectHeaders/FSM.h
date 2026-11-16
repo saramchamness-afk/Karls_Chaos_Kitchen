@@ -31,6 +31,7 @@ State_t QuerySM(void);
 
 //cooking station prototypes
 bool Check4PotMoved(void);
+bool Check4IRSensor(void);
 
 #endif /* FSM_H */
 
