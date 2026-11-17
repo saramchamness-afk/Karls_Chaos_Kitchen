@@ -77,7 +77,7 @@
 #define TOPPING_FLASH_TIME 500 //how long to flash the target topping LED
 
 //TREAT station defines
-#define HUND_SEC (ONE_SEC / 100)
+#define HUND_SEC (ONE_SEC / 10)
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this machine.They should be functions
@@ -401,7 +401,8 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
               for (int i = 0; i < TOPPING_SUCCESS; i++) {
                 LED_OFF(toppingArray[i]); //make sure all button LEDs are off for this station
               } */
-
+              
+              ES_Timer_InitTimer(CookingService_timer, THREE_SEC); //3 sec delay
               CurrentState = PotIdle;
               DB_printf("\rMoving to PotIdle\r\n");
 
@@ -448,6 +449,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
       cookCount = 0;
       targetZone = NUM_ZONES;
       currentZone = Zone((uint16_t)currentPotPosition);
+
       switch(ThisEvent.EventType)
       {
         case ES_TIMEOUT:
@@ -455,7 +457,15 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             ToggleStationLED(COOKING_STATION);
             ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
           }
+
+          if (ThisEvent.EventParam == CookingService_timer) {
+            CurrentState = PotTracking;
+            DB_printf("\rMoving to PotTracking\r\n");
+            StartRound(); // start first round
+          }
+
         break;
+        
         case ES_BTN_RELEASED:
           // turn off the LED of whichever button was released, regardless of
           // what ActiveButton currently holds (it may have been overwritten
@@ -467,11 +477,11 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           DB_printf("\rButton LED turned off from PotIdle\r\n");
         break;
       }
+      /*
       CurrentState = PotTracking;
       DB_printf("\rMoving to PotTracking\r\n");
-
-      //add 3s delay here?
       StartRound(); // start first round
+      */
     
     break;
 
@@ -535,11 +545,18 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
       switch (ThisEvent.EventType)  {
         
         case ES_TIMEOUT:   // re-start timer & announce
+          if (ThisEvent.EventParam == CookingService_timer) { //using cookingservice timer once as a 3s delay
+            ES_Timer_InitTimer(MIC_TIMER, HUND_SEC);
+            ES_Event_t NewEvent = {ES_EVENT_MIC, 1};
+            PostFSM(NewEvent);
+          }
+          /*
           if (ThisEvent.EventParam == MIC_TIMER) {
             ES_Timer_InitTimer(MIC_TIMER, HUND_SEC);
             ES_Event_t NewEvent = {ES_EVENT_MIC, 1};
             PostFSM(NewEvent);
           }
+          */
           if(ThisEvent.EventParam == STATION_LED_TIMER){
             ToggleStationLED(YES_CHEF_STATION);
             ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
@@ -815,8 +832,9 @@ static void EndRound(bool hit)
     LED_ON(YES_CHEF_STATION);
     StationLEDState = true;
     ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
+    ES_Timer_InitTimer(CookingService_timer, THREE_SEC); //using cooking service timer as a 3s delay
 
-    ES_Timer_InitTimer(MIC_TIMER, HUND_SEC); // start sampling the mic
+    //ES_Timer_InitTimer(MIC_TIMER, HUND_SEC); // start sampling the mic
   }
   else
   {
