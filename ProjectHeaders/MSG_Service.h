@@ -22,7 +22,8 @@ typedef enum
   CookingMessage,
   YesChefMessage,
   LouderMessage,
-  CompletionMessage
+  CompletionMessage,
+  TimeoutMessage
 }Message_t;
 
 // Public Function Prototypes

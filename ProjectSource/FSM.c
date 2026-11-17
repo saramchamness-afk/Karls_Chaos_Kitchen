@@ -107,7 +107,10 @@ static uint8_t MyPriority;
 // general FSM variables
 static bool StationLEDState;
 static uint32_t StartTime; //time at start of play
+static uint32_t RunTime;
+static uint32_t TimeoutCount;
 static uint32_t GameTime; //total gameplay time
+// static bool Wait4TimeoutMSG;
 
 // topping station variables
 bool NewSequence;
@@ -140,6 +143,7 @@ static int32_t magnitude = 0;
 static int32_t currentServoPosition;
 static int32_t lastServoPosition;
 static bool lastIRState = true; //true = no IR detected, false = IR detected
+static bool ServoDone;
 
 // Print Display Message
 static ES_Event_t print;
@@ -232,6 +236,24 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
   ES_Event_t ReturnEvent;
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
 
+  if((ThisEvent.EventType == ES_TIMEOUT) && (ThisEvent.EventParam == GLOBAL_TIMER))
+  {
+    RunTime++;
+    TimeoutCount++;
+    PrintTime.EventParam = RunTime;
+    Post_Time_Display_Service(PrintTime);
+    ES_Timer_InitTimer(GLOBAL_TIMER, CHECK_TIME);
+    if(TimeoutCount == 20)
+    {
+      CurrentState = InitPState;
+      ES_Event_t InitEvent = {ES_INIT, 0};
+      PostFSM(InitEvent);
+      RunTime = 0;
+      TimeoutCount = 0;
+      ES_Timer_StopTimer(GLOBAL_TIMER);
+    }
+  }
+
   switch (CurrentState)
   {
   
@@ -254,8 +276,12 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
 
         // print time 00 to display
         PrintTime.EventType = ES_NEW_TIME;
-        PrintTime.EventParam = '0';
+        PrintTime.EventParam = 0;
         Post_Time_Display_Service(PrintTime);
+
+        // initialize time count
+        RunTime = 0;
+        TimeoutCount = 0;
 
         // init topping sequence
         //ToppingSequence();
@@ -263,6 +289,9 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         sequenceIndex = 0;
         toppingCount = 0;
         ToppingLEDon = false;
+
+        // servo
+        ServoDone = false;
 
         // now put the machine into the actual initial state
         CurrentState = Wait2Start;
@@ -280,6 +309,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         break;
         case ES_BTN_RELEASED:
           if(ThisEvent.EventParam == WELCOME){
+            TimeoutCount = 0;
             LED_OFF(WELCOME_BTN);
             LED_ON(TOPPING_STATION);
             StationLEDState = true;
@@ -316,6 +346,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
           }
           if (ThisEvent.EventParam == TOPPING_SERVICE_TIMER){
+            TimeoutCount = 0;
             if (ToppingLEDon == false) {
               LED_ON(toppingArray[sequenceIndex]);
               ToppingLEDon = true;
@@ -343,6 +374,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         case ES_BTN_RELEASED: //does this need to be here?
           // turn off the LED if the player pressed the wrong button, prompting the movement back to ShowingSequence
           if (ThisEvent.EventParam != WELCOME){
+            TimeoutCount = 0;
             LED_OFF(ThisEvent.EventParam + BUTTON_ENUM_2_LED_ENUM);
           }
         break;
@@ -360,6 +392,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         break;
         case ES_BTN_PRESSED:
           if(ThisEvent.EventParam != WELCOME){
+            TimeoutCount = 0;
             LED_ON(ThisEvent.EventParam+BUTTON_ENUM_2_LED_ENUM);
           }
           if (ThisEvent.EventParam == (toppingArray[toppingCount]-3)) //shift from LED pin to button pins (1-3)
@@ -405,6 +438,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           // what ActiveButton currently holds (it may have been overwritten
           // by a later press while this one was still held)
           if (ThisEvent.EventParam != WELCOME){
+            TimeoutCount = 0;
             LED_OFF(ThisEvent.EventParam + BUTTON_ENUM_2_LED_ENUM);
           }
           DB_printf("\rButton LED turned off from ReadingSequence\r\n");
@@ -430,6 +464,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           // what ActiveButton currently holds (it may have been overwritten
           // by a later press while this one was still held)
           if (ThisEvent.EventParam != WELCOME){
+            TimeoutCount = 0;
             LED_OFF(ThisEvent.EventParam + BUTTON_ENUM_2_LED_ENUM);
           }
           DB_printf("\rButton LED turned off from PotIdle\r\n");
@@ -486,9 +521,10 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           // what ActiveButton currently holds (it may have been overwritten
           // by a later press while this one was still held)
           if (ThisEvent.EventParam != WELCOME){
+            TimeoutCount = 0;
             LED_OFF(ThisEvent.EventParam + BUTTON_ENUM_2_LED_ENUM);
           }
-          DB_printf("\rButton LED turned off from ReadingSequence\r\n");
+          DB_printf("\rButton LED turned off from PotTracking\r\n");
         break;
         
       }
@@ -505,6 +541,10 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             ES_Timer_InitTimer(MIC_TIMER, HUND_SEC);
             ES_Event_t NewEvent = {ES_EVENT_MIC, 1};
             PostFSM(NewEvent);
+          }
+          if(ThisEvent.EventParam == STATION_LED_TIMER){
+            ToggleStationLED(YES_CHEF_STATION);
+            ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
           }
         break;
 
@@ -547,6 +587,8 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           //added
           else {
             DB_printf("You failed the Yes Chef test - try again!\n");
+            print.EventParam = LouderMessage;
+            PostMSG_Service(print);
             ES_Timer_InitTimer(MIC_TIMER, HUND_SEC); //restart timer to read mic input
           }
         }
@@ -555,49 +597,73 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         case ES_EVENT_YESCHEF:
         {
           DB_printf("You passed the Yes Chef test - great pizza!\n");
-          DB_printf("Moving to ServoOn\n");
-          CurrentState = ServoOn;
+          DB_printf("Moving to GameComplete\n");
+          LED_OFF(YES_CHEF_STATION);
+          CurrentState = GameComplete;
+          TimeoutCount = 0;
+          print.EventParam = CompletionMessage;
+          PostMSG_Service(print);
+          ES_Timer_StopTimer(GLOBAL_TIMER); // stop incrementing the game time
           ES_Timer_StopTimer(MIC_TIMER); //stop mic timer
 
           ES_Event_t NewEvent = {ES_MOTOR_ON, 1};
           PostTREATService(NewEvent); //turn servo motor on
+          ServoDone = false;
+          DB_printf("Time it took to make a pizza: %d\r\n", RunTime);
         }
       }
       break;
       
     break;
 
-    case ServoOn:
+    case GameComplete:
     {
       switch (ThisEvent.EventType) {
         case ES_IR_DETECTED:
         {
           ES_Event_t NewEvent = {ES_MOTOR_OFF, 1};
+          ServoDone = true;
           PostTREATService(NewEvent);
-          CurrentState = GameComplete;
           DB_printf("Moving to GameComplete\n");
+          // flash welcome button
+          LED_ON(WELCOME_BTN);
+          StationLEDState = true;
+          ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
         }
         break;
-
-        /*case ES_IR_NOT_DETECTED:
-        {
-          ES_Event_t NewEvent = {ES_MOTOR_OFF, 1};
-          PostTREATService(NewEvent);
-        }
-        break;*/
+        case ES_TIMEOUT:
+          if(ThisEvent.EventParam == STATION_LED_TIMER){
+            ToggleStationLED(WELCOME_BTN);
+            ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
+          }
+        break;
+        case ES_BTN_RELEASED: // same as in Wait2Start
+          if(ThisEvent.EventParam == WELCOME){
+            if(ServoDone)
+            {
+              CurrentState = InitPState;
+              ES_Event_t InitEvent = {ES_INIT, 0};
+              PostFSM(InitEvent);
+            }
+          }
+        break;
       }
       
       //CurrentState = GameComplete;
     }
     break;
 
-    case GameComplete:
-      GameTime = ES_Timer_GetTime() - StartTime;
-      DB_printf("Time it took to make a pizza: %d\r\n", GameTime);
-      CurrentState = Wait2Start;
-    break;
+    /* case GameTimeout:
+      if(Wait4TimeoutMSG)
+      {
+        ES_Timer_InitTimer(GLOBAL_TIMER, FIVE_SEC);
+        Wait4TimeoutMSG = false;
+      }
+      if((ThisEvent.EventType == ES_TIMEOUT) && (ThisEvent.EventParam == GLOBAL_TIMER)){
+        CurrentState = Wait2Start;
+      }
+    break; */
 
-    // repeat state pattern as required for other states
     default:
     {}
     break;

@@ -19,7 +19,7 @@ typedef enum
 {
   InitPState, Wait2Start, ShowingSequence,
   ReadingSequence, PotIdle, PotTracking,
-  CheckDecibel, ServoOn, GameComplete
+  CheckDecibel, GameComplete
 }State_t;
 
 // Public Function Prototypes

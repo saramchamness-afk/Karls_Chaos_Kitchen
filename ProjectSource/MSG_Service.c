@@ -60,7 +60,7 @@
 #define COL_PER_CHAR 4
 #define COL_2_SCROLL 2
 
-#define NUM_MESSAGES 6
+#define NUM_MESSAGES 7
 
 typedef enum {
   Init,
@@ -96,7 +96,8 @@ static const char *messages[] = {
   "Time to cook! Move the pizza into the right heat zone",
   "Yell \"yes chef!\"",
   "Louder!",
-  "Pizza completed! Press the flashing button to play again"
+  "Pizza completed! Press the flashing button to play again",
+  "Timeout, restarting game"
 };
 
 // next character for display

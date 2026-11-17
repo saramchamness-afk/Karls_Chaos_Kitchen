@@ -184,14 +184,17 @@ ES_Event_t Run_Time_Display_Service(ES_Event_t ThisEvent)
       if(ThisEvent.EventType == ES_NEW_TIME){ // add first message char to display
         DM_ClearDisplayBuffer(Display_2);
         uint8_t charIndex;
+        uint8_t time = ThisEvent.EventParam;
+        char tens = '0' + (time/10) % 10;
+        char ones = '0' + (time %10);
         for(charIndex=0; charIndex < sizeof(TimeChars)-1; charIndex++){
           DM_ScrollDisplayBuffer(Display_2, COL_PER_CHAR);
           DM_AddChar2DisplayBuffer(Display_2, TimeChars[charIndex]);
         }
         DM_ScrollDisplayBuffer(Display_2, COL_PER_CHAR);
-        DM_AddChar2DisplayBuffer(Display_2, ThisEvent.EventParam); // set to 0 for now
+        DM_AddChar2DisplayBuffer(Display_2, tens); // set to 0 for now
         DM_ScrollDisplayBuffer(Display_2, COL_PER_CHAR);
-        DM_AddChar2DisplayBuffer(Display_2, ThisEvent.EventParam); // set to 0 for now
+        DM_AddChar2DisplayBuffer(Display_2, ones); // set to 0 for now
         DM_TakeDisplayUpdateStep(Display_2); // take first display update step
         TimeDisplayState = UpdatingDisplay;
         ThisEvent.EventType = ES_UPDATE_DISP_2;
