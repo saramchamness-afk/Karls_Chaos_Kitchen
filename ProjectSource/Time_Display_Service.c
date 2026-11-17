@@ -58,7 +58,7 @@
 #define ENTER_TIMEOUT  ((MyPriority<<3)|2)
 
 #define COL_PER_CHAR 4
-#define COL_2_SCROLL 2
+#define COL_2_SCROLL 1
 #define NUM_ROWS   8
 
 #define NUM_MESSAGES 6
@@ -188,12 +188,12 @@ ES_Event_t Run_Time_Display_Service(ES_Event_t ThisEvent)
         char tens = '0' + (time/10) % 10;
         char ones = '0' + (time %10);
         for(charIndex=0; charIndex < sizeof(TimeChars)-1; charIndex++){
-          DM_ScrollDisplayBuffer(Display_2, COL_PER_CHAR);
+          DM_ScrollDisplayBuffer(Display_2, COL_2_SCROLL);
           DM_AddChar2DisplayBuffer(Display_2, TimeChars[charIndex]);
         }
-        DM_ScrollDisplayBuffer(Display_2, COL_PER_CHAR);
+        DM_ScrollDisplayBuffer(Display_2, COL_2_SCROLL);
         DM_AddChar2DisplayBuffer(Display_2, tens); // set to 0 for now
-        DM_ScrollDisplayBuffer(Display_2, COL_PER_CHAR);
+        DM_ScrollDisplayBuffer(Display_2, COL_2_SCROLL);
         DM_AddChar2DisplayBuffer(Display_2, ones); // set to 0 for now
         DM_TakeDisplayUpdateStep(Display_2); // take first display update step
         TimeDisplayState = UpdatingDisplay;
