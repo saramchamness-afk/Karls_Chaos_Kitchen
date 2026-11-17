@@ -91,7 +91,8 @@ static uint8_t UpdateZone(uint16_t pot_value);
 static uint8_t NewZone(void);
 static void StartRound(void);
 static void EndRound(bool hit);
-static uint8_t ToppingSequence(void);
+static void ToppingSequence(void);
+static void ResetGame();
 
 // TREAT station prototypes
 bool Check4IRSensor(void);
@@ -263,6 +264,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         // this is where you would put any actions associated with the
         // transition from the initial pseudo-state into the actual
         // initial state
+        ResetGame();
 
         // flash welcome button
         LED_ON(WELCOME_BTN);
@@ -278,20 +280,6 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         PrintTime.EventType = ES_NEW_TIME;
         PrintTime.EventParam = 0;
         Post_Time_Display_Service(PrintTime);
-
-        // initialize time count
-        RunTime = 0;
-        TimeoutCount = 0;
-
-        // init topping sequence
-        //ToppingSequence();
-        NewSequence = true;
-        sequenceIndex = 0;
-        toppingCount = 0;
-        ToppingLEDon = false;
-
-        // servo
-        ServoDone = false;
 
         // now put the machine into the actual initial state
         CurrentState = Wait2Start;
@@ -337,7 +325,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
     break;
 
     case ShowingSequence:
-      DB_printf("\rCurrentState = ShowingSequence\r\n");
+      // DB_printf("\rCurrentState = ShowingSequence\r\n");
       switch(ThisEvent.EventType)
       {
         case ES_TIMEOUT:
@@ -482,6 +470,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
       switch (ThisEvent.EventType) {
         
         case ES_POT_MOVED:
+          TimeoutCount = 0;
           lastZone = currentZone;
           currentZone = UpdateZone(ThisEvent.EventParam);
           if (roundActive && (currentZone == targetZone) && (lastZone != targetZone)) {
@@ -508,7 +497,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
 
           else if (ThisEvent.EventParam == CookingService_timer)
           {
-            DB_printf("ES_TIMEOUT received from Timer %d in PotTracking %d\r\n", ThisEvent.EventParam, MyPriority);
+            // DB_printf("ES_TIMEOUT received from Timer %d in PotTracking %d\r\n", ThisEvent.EventParam, MyPriority);
             if (roundActive) {
               EndRound(false); //miss
             }
@@ -578,7 +567,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             avgArray[ii] = 0;
           }
           magnitude = max - min;
-          DB_printf("Printing statement: %d\r\n", magnitude);
+          // DB_printf("Printing statement: %d\r\n", magnitude);
 
           if(magnitude > 100){
             ES_Event_t NewEvent = {ES_EVENT_YESCHEF, 1};
@@ -587,8 +576,10 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           //added
           else {
             DB_printf("You failed the Yes Chef test - try again!\n");
-            print.EventParam = LouderMessage;
-            PostMSG_Service(print);
+            if(print.EventParam != LouderMessage){
+              print.EventParam = LouderMessage;
+              PostMSG_Service(print);
+            }
             ES_Timer_InitTimer(MIC_TIMER, HUND_SEC); //restart timer to read mic input
           }
         }
@@ -597,13 +588,14 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         case ES_EVENT_YESCHEF:
         {
           DB_printf("You passed the Yes Chef test - great pizza!\n");
-          DB_printf("Moving to GameComplete\n");
+          // DB_printf("Moving to GameComplete\n");
           LED_OFF(YES_CHEF_STATION);
           CurrentState = GameComplete;
-          TimeoutCount = 0;
           print.EventParam = CompletionMessage;
           PostMSG_Service(print);
+          TimeoutCount = 0;
           ES_Timer_StopTimer(GLOBAL_TIMER); // stop incrementing the game time
+          ES_Timer_StopTimer(STATION_LED_TIMER);
           ES_Timer_StopTimer(MIC_TIMER); //stop mic timer
 
           ES_Event_t NewEvent = {ES_MOTOR_ON, 1};
@@ -624,7 +616,6 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           ES_Event_t NewEvent = {ES_MOTOR_OFF, 1};
           ServoDone = true;
           PostTREATService(NewEvent);
-          DB_printf("Moving to GameComplete\n");
           // flash welcome button
           LED_ON(WELCOME_BTN);
           StationLEDState = true;
@@ -649,20 +640,8 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         break;
       }
       
-      //CurrentState = GameComplete;
     }
     break;
-
-    /* case GameTimeout:
-      if(Wait4TimeoutMSG)
-      {
-        ES_Timer_InitTimer(GLOBAL_TIMER, FIVE_SEC);
-        Wait4TimeoutMSG = false;
-      }
-      if((ThisEvent.EventType == ES_TIMEOUT) && (ThisEvent.EventParam == GLOBAL_TIMER)){
-        CurrentState = Wait2Start;
-      }
-    break; */
 
     default:
     {}
@@ -708,7 +687,7 @@ State_t QuerySM(void)
   }
  }
 
-static uint8_t ToppingSequence(void) {
+static void ToppingSequence(void) {
   int min = 4, max = 6; //pins for LEDs on BTNs
   for (int i = 0; i < TOPPING_SUCCESS; i++) {
     toppingArray[i] = (rand() % (max - min + 1)) + min; //rand num between 4 and 6
@@ -787,7 +766,7 @@ static void StartRound(void)
   roundActive = true;
   LED_ON(targetZone+7); //offset for shift register assignment
   ES_Timer_InitTimer(CookingService_timer, COOKING_TIME);
-  DB_printf("\r Target Zone = %d\r\n", targetZone); //test
+  // DB_printf("\r Target Zone = %d\r\n", targetZone); //test
  
 }
 
@@ -801,17 +780,18 @@ static void EndRound(bool hit)
  
   if (hit == true) {
     cookCount++;
-    DB_printf("\rhit.  count = %d\r\n", cookCount); //test
+    // DB_printf("\rhit.  count = %d\r\n", cookCount); //test
   }
   
   else  {
-    DB_printf("\r miss.  count = %d\r\n", cookCount); //test
+    // DB_printf("\r miss.  count = %d\r\n", cookCount); //test
   }
  
   if (cookCount >= COOKING_SUCCESS)
   {
     DB_printf("\r Success. Moving to CheckDecibel  count = %d\r\n", cookCount); //test
     CurrentState = CheckDecibel;
+    TimeoutCount = 0;
 
     // print yes chef message
     print.EventParam = YesChefMessage;
@@ -856,4 +836,43 @@ bool Check4IRSensor(void) {
   lastIRState = currentIRState;
   return ReturnVal;
 
+}
+
+/****************************************************************************
+ Function
+     ResetGame
+
+ Description
+     Resets LEDs, timers, and variables
+
+****************************************************************************/
+static void ResetGame() {
+  // initialize time count
+  RunTime = 0;
+  TimeoutCount = 0;
+
+  // initialize topping sequence variables
+  NewSequence = true;
+  sequenceIndex = 0;
+  toppingCount = 0;
+  ToppingLEDon = false;
+
+  // initialize cooking service variables
+  roundActive = false;
+
+  // servo
+  ServoDone = false;
+
+  // turn off LEDs
+  for(uint8_t i = TOPPING_STATION; i < NUM_SHIFTREG_LEDS; i++){
+    LED_OFF(i);
+  }
+
+  // stop timers
+  ES_Timer_StopTimer(STATION_LED_TIMER);
+  ES_Timer_StopTimer(TOPPING_SERVICE_TIMER);
+  ES_Timer_StopTimer(CookingService_timer);
+  ES_Timer_StopTimer(Cooking_Dwell_Timer);
+  ES_Timer_StopTimer(MIC_TIMER);
+  
 }
