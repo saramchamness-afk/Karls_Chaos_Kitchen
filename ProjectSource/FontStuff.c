@@ -1,140 +1,133 @@
+/*
+ * File:   FontStuff.c
+ *
+ * All-caps replacement font for the 4-module MAX7219 dot-matrix display.
+ * Drop-in replacement for the original FontStuff.c (same getFontLine()
+ * interface).
+ *
+ * Created by Claude (Anthropic's AI assistant, Claude Sonnet 5.5) at the
+ * request of the project author, November 16, 2026. The glyph designs in
+ * this file are original and are not derived from the previous font file.
+ *
+ * Format
+ *   Each character cell is 4 columns wide x 8 rows tall:
+ *     - glyph is 3 pixels wide  (cell bits 3..1; bit 3 = left pixel)
+ *     - bit 0 is always blank   (1-pixel gap between characters)
+ *     - glyph is 7 rows tall    (rows 0..6; row 7 is used only by
+ *                                underscore, comma and semicolon)
+ *   Each glyph is stored as 8 bytes, one per row, top to bottom, using the
+ *   3 low bits of each byte. Written in binary so the table can be edited
+ *   visually, e.g.  0b101  =  X . X
+ *
+ *   Lower-case letters are displayed as upper-case.
+ *   Characters with no glyph (below 32 or above 127) are blank.
+ */
 #include <xc.h>
+#include <stdint.h>
 #include "FontStuff.h"
-//Copyright <2010> <Robey Pointer, https://robey.lag.net/> =========>
-// 
-//Permission is hereby granted, free of charge, to any person obtaining a copy of this softwareand associated documentation files(the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and /or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions :
-//The above copyright noticeand this permission notice shall be included in all copies or substantial portions of the Software.
-//THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-// Font Definition
-const uint8_t font4x6[96][2] = {
- {  0x00  ,  0x00  },   /*SPACE*/
- {  0x49  ,  0x08  },   /*'!'*/
- {  0xb4  ,  0x00  },   /*'"'*/
- {  0xbe  ,  0xf6  },   /*'#'*/
- {  0x7b  ,  0x7a  },   /*'$'*/
- {  0xa5  ,  0x94  },   /*'%'*/
- {  0x55  ,  0xb8  },   /*'&'*/
- {  0x48  ,  0x00  },   /*'''*/
- {  0x29  ,  0x44  },   /*'('*/
- {  0x44  ,  0x2a  },   /*')'*/
- {  0x15  ,  0xa0  },   /*'*'*/
- {  0x0b  ,  0x42  },   /*'+'*/
- {  0x00  ,  0x50  },   /*','*/
- {  0x03  ,  0x02  },   /*'-'*/
- {  0x00  ,  0x08  },   /*'.'*/
- {  0x25  ,  0x90  },   /*'/'*/
- {  0x76  ,  0xba  },   /*'0'*/
- {  0x59  ,  0x5c  },   /*'1'*/
- {  0xc5  ,  0x9e  },   /*'2'*/
- {  0xc5  ,  0x38  },   /*'3'*/
- {  0x92  ,  0xe6  },   /*'4'*/
- {  0xf3  ,  0x3a  },   /*'5'*/
- {  0x73  ,  0xba  },   /*'6'*/
- {  0xe5  ,  0x90  },   /*'7'*/
- {  0x77  ,  0xba  },   /*'8'*/
- {  0x77  ,  0x3a  },   /*'9'*/
- {  0x08  ,  0x40  },   /*':'*/
- {  0x08  ,  0x50  },   /*';'*/
- {  0x2a  ,  0x44  },   /*'<'*/
- {  0x1c  ,  0xe0  },   /*'='*/
- {  0x88  ,  0x52  },   /*'>'*/
- {  0xe5  ,  0x08  },   /*'?'*/
- {  0x56  ,  0x8e  },   /*'@'*/
- {  0x77  ,  0xb6  },   /*'A'*/
- {  0xD7  ,  0xb8  },   /*'B'*/// was 77
- {  0x72  ,  0x8c  },   /*'C'*/
- {  0xd6  ,  0xba  },   /*'D'*/
- {  0x73  ,  0x9e  },   /*'E'*/
- {  0x73  ,  0x92  },   /*'F'*/
- {  0x72  ,  0xae  },   /*'G'*/
- {  0xb7  ,  0xb6  },   /*'H'*/
- {  0xe9  ,  0x5c  },   /*'I'*/
- {  0x64  ,  0xaa  },   /*'J'*/
- {  0xb7  ,  0xb4  },   /*'K'*/
- {  0x92  ,  0x9c  },   /*'L'*/
- {  0xbe  ,  0xb6  },   /*'M'*/
- {  0xd6  ,  0xb6  },   /*'N'*/
- {  0x56  ,  0xaa  },   /*'O'*/
- {  0xd7  ,  0x92  },   /*'P'*/
- {  0x76  ,  0xee  },   /*'Q'*/
- {  0x77  ,  0xb4  },   /*'R'*/
- {  0x71  ,  0x38  },   /*'S'*/
- {  0xe9  ,  0x48  },   /*'T'*/
- {  0xb6  ,  0xae  },   /*'U'*/
- {  0xb6  ,  0xaa  },   /*'V'*/
- {  0xb6  ,  0xf6  },   /*'W'*/
- {  0xb5  ,  0xb4  },   /*'X'*/
- {  0xb5  ,  0x48  },   /*'Y'*/
- {  0xe5  ,  0x9c  },   /*'Z'*/
- {  0x69  ,  0x4c  },   /*'['*/
- {  0x91  ,  0x24  },   /*'\'*/
- {  0x64  ,  0x2e  },   /*']'*/
- {  0x54  ,  0x00  },   /*'^'*/
- {  0x00  ,  0x1c  },   /*'_'*/
- {  0x44  ,  0x00  },   /*'`'*/
- {  0x0e  ,  0xae  },   /*'a'*/
- {  0x9a  ,  0xba  },   /*'b'*/
- {  0x0e  ,  0x8c  },   /*'c'*/
- {  0x2e  ,  0xae  },   /*'d'*/
- {  0x0e  ,  0xce  },   /*'e'*/
- {  0x56  ,  0xd0  },   /*'f'*/
- {  0x55  ,  0x3B  },   /*'g'*/
- {  0x93  ,  0xb4  },   /*'h'*/
- {  0x41  ,  0x44  },   /*'i'*/
- {  0x41  ,  0x51  },   /*'j'*/
- {  0x97  ,  0xb4  },   /*'k'*/
- {  0x49  ,  0x44  },   /*'l'*/
- {  0x17  ,  0xb6  },   /*'m'*/
- {  0x1a  ,  0xb6  },   /*'n'*/
- {  0x0a  ,  0xaa  },   /*'o'*/
- {  0xd6  ,  0xd3  },   /*'p'*/
- {  0x76  ,  0x67  },   /*'q'*/
- {  0x17  ,  0x90  },   /*'r'*/
- {  0x0f  ,  0x38  },   /*'s'*/
- {  0x9a  ,  0x8c  },   /*'t'*/
- {  0x16  ,  0xae  },   /*'u'*/
- {  0x16  ,  0xba  },   /*'v'*/
- {  0x16  ,  0xf6  },   /*'w'*/
- {  0x15  ,  0xb4  },   /*'x'*/
- {  0xb5  ,  0x2b  },   /*'y'*/
- {  0x1c  ,  0x5e  },   /*'z'*/
- {  0x6b  ,  0x4c  },   /*'{'*/
- {  0x49  ,  0x48  },   /*'|'*/
- {  0xc9  ,  0x5a  },   /*'}'*/
- {  0x54  ,  0x00  },   /*'~'*/
- {  0x56  ,  0xe2  }    /*''*/
+
+#define FONT_HEIGHT 8
+
+// ASCII 32 (space) through 95 ('_')
+static const uint8_t fontMain[64][FONT_HEIGHT] = {
+ {0b000,0b000,0b000,0b000,0b000,0b000,0b000,0b000}, /* ' ' */
+ {0b010,0b010,0b010,0b010,0b010,0b000,0b010,0b000}, /* '!' */
+ {0b101,0b101,0b000,0b000,0b000,0b000,0b000,0b000}, /* '"' */
+ {0b000,0b101,0b111,0b101,0b111,0b101,0b000,0b000}, /* '#' */
+ {0b010,0b011,0b110,0b010,0b011,0b110,0b010,0b000}, /* '$' */
+ {0b101,0b001,0b001,0b010,0b100,0b100,0b101,0b000}, /* '%' */
+ {0b010,0b101,0b010,0b110,0b101,0b101,0b011,0b000}, /* '&' */
+ {0b010,0b010,0b000,0b000,0b000,0b000,0b000,0b000}, /* ''' */
+ {0b001,0b010,0b010,0b010,0b010,0b010,0b001,0b000}, /* '(' */
+ {0b100,0b010,0b010,0b010,0b010,0b010,0b100,0b000}, /* ')' */
+ {0b000,0b101,0b010,0b111,0b010,0b101,0b000,0b000}, /* '*' */
+ {0b000,0b000,0b010,0b111,0b010,0b000,0b000,0b000}, /* '+' */
+ {0b000,0b000,0b000,0b000,0b000,0b000,0b010,0b100}, /* ',' */
+ {0b000,0b000,0b000,0b111,0b000,0b000,0b000,0b000}, /* '-' */
+ {0b000,0b000,0b000,0b000,0b000,0b000,0b010,0b000}, /* '.' */
+ {0b001,0b001,0b001,0b010,0b100,0b100,0b100,0b000}, /* '/' */
+ {0b111,0b101,0b101,0b101,0b101,0b101,0b111,0b000}, /* '0' */
+ {0b010,0b110,0b010,0b010,0b010,0b010,0b111,0b000}, /* '1' */
+ {0b010,0b101,0b001,0b010,0b100,0b100,0b111,0b000}, /* '2' */
+ {0b110,0b001,0b001,0b010,0b001,0b001,0b110,0b000}, /* '3' */
+ {0b101,0b101,0b101,0b111,0b001,0b001,0b001,0b000}, /* '4' */
+ {0b111,0b100,0b100,0b110,0b001,0b001,0b110,0b000}, /* '5' */
+ {0b011,0b100,0b100,0b110,0b101,0b101,0b010,0b000}, /* '6' */
+ {0b111,0b001,0b001,0b010,0b010,0b010,0b010,0b000}, /* '7' */
+ {0b010,0b101,0b101,0b010,0b101,0b101,0b010,0b000}, /* '8' */
+ {0b010,0b101,0b101,0b011,0b001,0b001,0b110,0b000}, /* '9' */
+ {0b000,0b000,0b010,0b000,0b000,0b010,0b000,0b000}, /* ':' */
+ {0b000,0b000,0b010,0b000,0b000,0b010,0b010,0b100}, /* ';' */
+ {0b000,0b001,0b010,0b100,0b010,0b001,0b000,0b000}, /* '<' */
+ {0b000,0b000,0b111,0b000,0b111,0b000,0b000,0b000}, /* '=' */
+ {0b000,0b100,0b010,0b001,0b010,0b100,0b000,0b000}, /* '>' */
+ {0b010,0b101,0b001,0b010,0b010,0b000,0b010,0b000}, /* '?' */
+ {0b010,0b101,0b101,0b111,0b111,0b100,0b011,0b000}, /* '@' */
+ {0b010,0b101,0b101,0b101,0b111,0b101,0b101,0b000}, /* 'A' */
+ {0b110,0b101,0b101,0b110,0b101,0b101,0b110,0b000}, /* 'B' */
+ {0b011,0b100,0b100,0b100,0b100,0b100,0b011,0b000}, /* 'C' */
+ {0b110,0b101,0b101,0b101,0b101,0b101,0b110,0b000}, /* 'D' */
+ {0b111,0b100,0b100,0b110,0b100,0b100,0b111,0b000}, /* 'E' */
+ {0b111,0b100,0b100,0b110,0b100,0b100,0b100,0b000}, /* 'F' */
+ {0b011,0b100,0b100,0b101,0b101,0b101,0b011,0b000}, /* 'G' */
+ {0b101,0b101,0b101,0b111,0b101,0b101,0b101,0b000}, /* 'H' */
+ {0b111,0b010,0b010,0b010,0b010,0b010,0b111,0b000}, /* 'I' */
+ {0b001,0b001,0b001,0b001,0b001,0b101,0b010,0b000}, /* 'J' */
+ {0b101,0b101,0b110,0b100,0b110,0b101,0b101,0b000}, /* 'K' */
+ {0b100,0b100,0b100,0b100,0b100,0b100,0b111,0b000}, /* 'L' */
+ {0b101,0b111,0b111,0b101,0b101,0b101,0b101,0b000}, /* 'M' */
+ {0b111,0b101,0b101,0b101,0b101,0b101,0b101,0b000}, /* 'N' */
+ {0b010,0b101,0b101,0b101,0b101,0b101,0b010,0b000}, /* 'O' */
+ {0b110,0b101,0b101,0b110,0b100,0b100,0b100,0b000}, /* 'P' */
+ {0b010,0b101,0b101,0b101,0b101,0b110,0b011,0b000}, /* 'Q' */
+ {0b110,0b101,0b101,0b110,0b110,0b101,0b101,0b000}, /* 'R' */
+ {0b011,0b100,0b100,0b010,0b001,0b001,0b110,0b000}, /* 'S' */
+ {0b111,0b010,0b010,0b010,0b010,0b010,0b010,0b000}, /* 'T' */
+ {0b101,0b101,0b101,0b101,0b101,0b101,0b010,0b000}, /* 'U' */
+ {0b101,0b101,0b101,0b101,0b101,0b010,0b010,0b000}, /* 'V' */
+ {0b101,0b101,0b101,0b101,0b111,0b111,0b101,0b000}, /* 'W' */
+ {0b101,0b101,0b101,0b010,0b101,0b101,0b101,0b000}, /* 'X' */
+ {0b101,0b101,0b101,0b010,0b010,0b010,0b010,0b000}, /* 'Y' */
+ {0b111,0b001,0b001,0b010,0b100,0b100,0b111,0b000}, /* 'Z' */
+ {0b011,0b010,0b010,0b010,0b010,0b010,0b011,0b000}, /* '[' */
+ {0b100,0b100,0b100,0b010,0b001,0b001,0b001,0b000}, /* '\' */
+ {0b110,0b010,0b010,0b010,0b010,0b010,0b110,0b000}, /* ']' */
+ {0b010,0b101,0b000,0b000,0b000,0b000,0b000,0b000}, /* '^' */
+ {0b000,0b000,0b000,0b000,0b000,0b000,0b000,0b111}  /* '_' */
 };
 
-//<=============================================================================
-// 
-//  
-// 
-//Copyright <2015> <https://hackaday.io/PK.3>========================>
-// 
-//Permission is hereby granted, free of charge, to any person obtaining a copy of this softwareand associated documentation files(the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and /or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions :
-//The above copyright noticeand this permission notice shall be included in all copies or substantial portions of the Software.
-//THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-//Font retreival function - ugly, but needed. 
-//kindly stolen from https://hackaday.io/project/6309-vga-graphics-over-spi-and-serial-vgatonic/log/20759-a-tiny-4x6-pixel-font-that-will-fit-on-almost-any-microcontroller-license-mit#header
-uint8_t getFontLine(unsigned char data, int line_num) {
-    const uint8_t index = (data - 32);
-    uint8_t pixel = 0;
-    if ((font4x6[index][1]) & 1 == 1) line_num -= 1;
-    if (line_num == 0) {
-        pixel = ((font4x6[index][0])) >> 4;
-    }
-    else if (line_num == 1) {
-        pixel = ((font4x6[index][0])) >> 1;
-    }
-    else if (line_num == 2) {
-        // Split over 2 bytes
-        return ((((font4x6[index][0])) & 0x03) << 2) | ((((font4x6[index][1])) & 0x02));
-    }
-    else if (line_num == 3) {
-        pixel = ((font4x6[index][1])) >> 4;
-    }
-    else if (line_num == 4) {
-        pixel = ((font4x6[index][1])) >> 1;
-    }
-    return pixel & 0xE;
-}//<=============================================================================
+// The few remaining printable characters: ` { | } ~ and DEL (127)
+static const uint8_t fontExtra[6][FONT_HEIGHT] = {
+ {0b100,0b010,0b000,0b000,0b000,0b000,0b000,0b000}, /* '`' */
+ {0b011,0b010,0b010,0b110,0b010,0b010,0b011,0b000}, /* '{' */
+ {0b010,0b010,0b010,0b010,0b010,0b010,0b010,0b000}, /* '|' */
+ {0b110,0b010,0b010,0b011,0b010,0b010,0b110,0b000}, /* '}' */
+ {0b000,0b000,0b011,0b110,0b000,0b000,0b000,0b000}, /* '~' */
+ {0b111,0b111,0b111,0b111,0b111,0b111,0b111,0b000}  /* DEL: solid block */
+};
+
+/****************************************************************************
+ Function
+  getFontLine
+
+ Description
+  Returns one row of the requested character, left-aligned in a 4-column
+  cell (bit 3 = left-most pixel, bit 0 = blank spacing column).
+****************************************************************************/
+uint8_t getFontLine(unsigned char data, int line_num)
+{
+    const uint8_t *glyph;
+
+    if (line_num < 0 || line_num >= FONT_HEIGHT) return 0;
+
+    // this is an all-caps font, so fold lower case up to upper case
+    if (data >= 'a' && data <= 'z') data -= 32;
+
+    if (data >= 32 && data <= 95)        glyph = fontMain[data - 32];
+    else if (data == '`')                glyph = fontExtra[0];
+    else if (data >= '{' && data <= '~') glyph = fontExtra[1 + (data - '{')];
+    else if (data == 127)                glyph = fontExtra[5];
+    else                                 return 0; // no glyph: blank
+
+    return (uint8_t)(glyph[line_num] << 1); // 3 pixels -> bits 3..1
+}
