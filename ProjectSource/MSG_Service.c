@@ -51,14 +51,14 @@
 #define HALF_SEC (ONE_SEC / 2)
 #define TWO_SEC (ONE_SEC * 2)
 #define FIVE_SEC (ONE_SEC * 5)
-#define SCROLL_TIME 200
+#define SCROLL_TIME 45
 
 #define ENTER_POST     ((MyPriority<<3)|0)
 #define ENTER_RUN      ((MyPriority<<3)|1)
 #define ENTER_TIMEOUT  ((MyPriority<<3)|2)
 
 #define COL_PER_CHAR 4
-#define COL_2_SCROLL 2
+#define COL_2_SCROLL 1
 
 #define NUM_MESSAGES 7
 
@@ -108,6 +108,7 @@ static bool PendingMessage;
 static bool PushMessage;
 static int PushIndex;
 static ES_Event_t PendingEvent;
+static int8_t ColumnCounter;
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
@@ -211,6 +212,7 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
           MessageIndex = 0;
           PushMessage = false;
           PushIndex = 0;
+          ColumnCounter = 0;
           DM_ClearDisplayBuffer(Display_1);
           MessageNum = ThisEvent.EventParam;
           ThisEvent.EventType = ES_NEW_CHAR;
@@ -220,36 +222,50 @@ ES_Event_t RunMSG_Service(ES_Event_t ThisEvent)
         ThisEvent.EventType = ES_NEW_CHAR;
       }
       if(ThisEvent.EventType == ES_NEW_CHAR){ // add first message char to display
-        if(PushMessage){
-          NextChar = ' ';
-          PushIndex++;
+        
+        if (ColumnCounter == 0){
+          if(PushMessage){
+            NextChar = ' ';
+            PushIndex++;
+
           if(PushIndex >= 8){
             PushMessage=false;
             PushIndex = 0;
             MessageIndex = 0;
           }
+          }
+
+          else{
+            NextChar = messages[MessageNum][MessageIndex];
+            MessageIndex++;
+          }
+          if(NextChar == '\0'){
+            MessageIndex = 0; // reset for next message
+            PushMessage = true;
+            ThisEvent.EventType = ES_NEW_CHAR;
+            PostMSG_Service(ThisEvent);
+            break;
+          }
+
+          DM_ScrollDisplayBuffer(Display_1,   COL_2_SCROLL);
+          DM_AddChar2DisplayBuffer(Display_1, NextChar); //add next character
         }
-        else{
-          NextChar = messages[MessageNum][MessageIndex];
-          MessageIndex++;
+
+        else {
+          DM_ScrollDisplayBuffer(Display_1, COL_2_SCROLL); //shift by 1 column
         }
-        if(NextChar != '\0'){
-          DM_ScrollDisplayBuffer(Display_1, COL_PER_CHAR); // scroll buffer 4 columns
-          DM_AddChar2DisplayBuffer(Display_1, NextChar); // add character to buffer
-          DM_TakeDisplayUpdateStep(Display_1); // take first display update step
-          LEDState = UpdatingDisplay;
-          ThisEvent.EventType = ES_UPDATE_DISP_1;
-          PostMSG_Service(ThisEvent);
-        }
-        else{ // message finished printing
-          MessageIndex = 0; // reset for next message
-          PushMessage = true;
-          ThisEvent.EventType = ES_NEW_CHAR;
-          PostMSG_Service(ThisEvent);
-        }
+
+        ColumnCounter = (ColumnCounter + 1) % COL_PER_CHAR; //next char only on ColumnCounter == 0
+
+        DM_TakeDisplayUpdateStep(Display_1);
+        LEDState = UpdatingDisplay;
+        ThisEvent.EventType = ES_UPDATE_DISP_1;
+        PostMSG_Service(ThisEvent);
+        
       }
     }
     break;
+
     case UpdatingDisplay:
     {
       if(ThisEvent.EventType == ES_UPDATE_DISP_1)
