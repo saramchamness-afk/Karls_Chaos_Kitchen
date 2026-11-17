@@ -47,6 +47,7 @@
 #include "dbprintf.h"
 #include "stdlib.h"
 #include "TREATService.h"
+#include "VibeService.h"
 
 /*----------------------------- Module Defines ----------------------------*/
 // Timer Defines, one tick = 1 ms
@@ -255,6 +256,12 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
     }
   }
 
+  //vibe motor
+  if ((ThisEvent.EventType == ES_TIMEOUT) && (ThisEvent.EventParam == VIBE_TIMER)) {
+    ES_Event_t NewEvent = {ES_VIBE_OFF, 1};
+    PostVibeService(NewEvent);
+  }
+
   switch (CurrentState)
   {
   
@@ -419,6 +426,8 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             ToppingLEDon = false;
             // the replay is driven by this timer, so it must be restarted
             ES_Timer_InitTimer(TOPPING_SERVICE_TIMER, ONE_SEC);
+            ES_Event_t NewEvent = {ES_VIBE_ON, 1};
+            PostVibeService(NewEvent);
           }
         break;
         case ES_BTN_RELEASED:
@@ -576,6 +585,8 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           //added
           else {
             DB_printf("You failed the Yes Chef test - try again!\n");
+            ES_Event_t NewEvent = {ES_VIBE_ON, 1}; //turn vibe motor on for incorrect
+            PostVibeService(NewEvent);
             if(print.EventParam != LouderMessage){
               print.EventParam = LouderMessage;
               PostMSG_Service(print);
@@ -765,8 +776,8 @@ static void StartRound(void)
   targetZone  = NewZone();
   roundActive = true;
   LED_ON(targetZone+7); //offset for shift register assignment
+  DB_printf("\r Target Zone = %d\r\n", targetZone); //test
   ES_Timer_InitTimer(CookingService_timer, COOKING_TIME);
-  // DB_printf("\r Target Zone = %d\r\n", targetZone); //test
  
 }
 
@@ -780,11 +791,13 @@ static void EndRound(bool hit)
  
   if (hit == true) {
     cookCount++;
-    // DB_printf("\rhit.  count = %d\r\n", cookCount); //test
+    DB_printf("\rhit.  count = %d\r\n", cookCount); //test
   }
   
-  else  {
-    // DB_printf("\r miss.  count = %d\r\n", cookCount); //test
+  else if (hit == false) {
+    DB_printf("\r miss.  count = %d\r\n", cookCount); //test
+    ES_Event_t NewEvent = {ES_VIBE_ON, 1}; //turn vibe motor on for incorrect
+    PostVibeService(NewEvent);
   }
  
   if (cookCount >= COOKING_SUCCESS)

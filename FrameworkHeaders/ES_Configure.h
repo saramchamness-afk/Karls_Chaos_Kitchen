@@ -33,7 +33,7 @@
 /****************************************************************************/
 // This macro determines that nuber of services that are *actually* used in
 // a particular application. It will vary in value from 1 to MAX_NUM_SERVICES
-#define NUM_SERVICES 6
+#define NUM_SERVICES 7
 
 /****************************************************************************/
 // These are the definitions for Service 0, the lowest priority service.
@@ -122,11 +122,11 @@
 // These are the definitions for Service 6
 #if NUM_SERVICES > 6
 // the header file with the public function prototypes
-#define SERV_6_HEADER "TestHarnessService6.h"
+#define SERV_6_HEADER "VibeService.h"
 // the name of the Init function
-#define SERV_6_INIT InitTestHarnessService6
+#define SERV_6_INIT InitVibeService
 // the name of the run function
-#define SERV_6_RUN RunTestHarnessService6
+#define SERV_6_RUN RunVibeService
 // How big should this services Queue be?
 #define SERV_6_QUEUE_SIZE 3
 #endif
@@ -282,9 +282,11 @@ typedef enum
   ES_EVENT_AVG,
   ES_EVENT_YESCHEF,
   ES_IR_DETECTED,           //IR sensor detected
-  ES_IR_NOT_DETECTED,        //IR sensor not detected
+  ES_IR_NOT_DETECTED,       //IR sensor not detected
   ES_MOTOR_ON,              //motor on in TREATService
-  ES_MOTOR_OFF              //motor off in TREATService
+  ES_MOTOR_OFF,             //motor off in TREATService
+  ES_VIBE_ON,               //vibe motor on in vibe service
+  ES_VIBE_OFF               //vibe motor off in vibe service
 
 }ES_EventType_t;
 
@@ -331,7 +333,7 @@ typedef enum
 // priority in servicing them
 #define TIMER_UNUSED ((pPostFunc)0)
 #define TIMER0_RESP_FUNC TIMER_UNUSED
-#define TIMER1_RESP_FUNC TIMER_UNUSED
+#define TIMER1_RESP_FUNC PostFSM
 #define TIMER2_RESP_FUNC Post_Time_Display_Service
 #define TIMER3_RESP_FUNC PostFSM
 #define TIMER4_RESP_FUNC PostFSM
@@ -354,6 +356,7 @@ typedef enum
 // the timer number matches where the timer event will be routed
 // These symbolic names should be changed to be relevant to your application
 
+#define VIBE_TIMER 1
 #define TIME_DISPLAY_TIMER 2
 #define GLOBAL_TIMER 3
 #define MIC_TIMER 4

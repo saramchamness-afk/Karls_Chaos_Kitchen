@@ -58,7 +58,7 @@
 #define ENTER_TIMEOUT  ((MyPriority<<3)|2)
 
 #define COL_PER_CHAR 4
-#define COL_2_SCROLL 1
+#define COL_2_SCROLL 4
 #define NUM_ROWS   8
 
 #define NUM_MESSAGES 6

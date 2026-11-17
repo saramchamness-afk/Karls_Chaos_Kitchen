@@ -65,6 +65,10 @@ void main(void)
   ConfigureButtonInputPin(YEL);
   ConfigureButtonInputPin(GRN);
 
+  //vibe motor
+  ANSELBbits.ANSB2 = 0;  // Cofigure RB2 pin as a digital output
+  TRISBbits.TRISB2 = 0;  // Set pin direction as output.
+
   //Cooking station
   //Configure pin 26 for lin pot
   TRISBbits.TRISB15 = 1;
