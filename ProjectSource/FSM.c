@@ -247,9 +247,10 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
       PrintTime.EventParam = RunTime;
       Post_Time_Display_Service(PrintTime);
     }
+
     TimeoutCount++;
-    ES_Timer_InitTimer(GLOBAL_TIMER, CHECK_TIME);
-    if(TimeoutCount == 20)
+
+    if((!Complete && RunTime >= 100) || (TimeoutCount == 20))
     {
       CurrentState = InitPState;
       ES_Event_t InitEvent = {ES_INIT, 0};
@@ -257,6 +258,11 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
       RunTime = 0;
       TimeoutCount = 0;
       ES_Timer_StopTimer(GLOBAL_TIMER);
+      ES_Event_t NewEvent = {ES_VIBE_ON, 1};
+      PostVibeService(NewEvent);
+    }
+    else{
+      ES_Timer_InitTimer(GLOBAL_TIMER, CHECK_TIME);
     }
   }
 
@@ -656,7 +662,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
       switch (ThisEvent.EventType) {
         case ES_IR_DETECTED:
         {
-          ES_Event_t NewEvent = {ES_MOTOR_OFF, 1};
+          ES_Event_t NewEvent = {ES_MOTOR_WAITING, 1};
           ServoDone = true;
           PostTREATService(NewEvent);
           // flash welcome button
@@ -921,5 +927,6 @@ static void ResetGame() {
   ES_Timer_StopTimer(CookingService_timer);
   ES_Timer_StopTimer(Cooking_Dwell_Timer);
   ES_Timer_StopTimer(MIC_TIMER);
+  ES_Timer_StopTimer(GLOBAL_TIMER);
   
 }

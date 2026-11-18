@@ -61,6 +61,7 @@
 #define ENTER_TIMEOUT  ((MyPriority<<3)|2)
 
 #define DISPENSING_TIME 500
+#define MOTOR_WAIT 200
 
 typedef enum {InitPStateMotor, ReceivingSignal} TREATState_t;
 /*---------------------------- Module Functions ---------------------------*/
@@ -187,12 +188,25 @@ ES_Event_t RunTREATService(ES_Event_t ThisEvent)
         OC1CONbits.ON = 1;          // OC1 on  
         DB_printf("ES_MOTOR_ON in TREATService\r\n");
         break;
+      
+      case ES_MOTOR_WAITING:
+        ES_Timer_InitTimer(TREATService_timer, MOTOR_WAIT);
+        break;
 
-      case ES_MOTOR_OFF:
+      case ES_TIMEOUT: // turns motor off
+        if (ThisEvent.EventParam == TREATService_timer){
+          OC1CONbits.ON = 0;          // OC1 off
+          DB_printf("ES_MOTOR_OFF in TREATService\r\n");
+        }
+        break;
+
+      /* case ES_MOTOR_OFF:
         OC1CONbits.ON = 0;          // OC1 off
         DB_printf("ES_MOTOR_OFF in TREATService\r\n");
-        break;
+        break; */
     }
+    break;
+
     default:
     {}
      break;

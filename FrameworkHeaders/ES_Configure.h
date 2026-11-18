@@ -285,6 +285,7 @@ typedef enum
   ES_IR_NOT_DETECTED,       //IR sensor not detected
   ES_MOTOR_ON,              //motor on in TREATService
   ES_MOTOR_OFF,             //motor off in TREATService
+  ES_MOTOR_WAITING,         // running motor for an extra MOTOR_WAIT sec to get off black zone
   ES_VIBE_ON,               //vibe motor on in vibe service
   ES_VIBE_OFF               //vibe motor off in vibe service
 
@@ -340,7 +341,7 @@ typedef enum
 #define TIMER5_RESP_FUNC PostFSM
 #define TIMER6_RESP_FUNC PostFSM
 #define TIMER7_RESP_FUNC PostFSM
-#define TIMER8_RESP_FUNC TIMER_UNUSED
+#define TIMER8_RESP_FUNC PostTREATService
 #define TIMER9_RESP_FUNC PostFSM
 #define TIMER10_RESP_FUNC PostMSG_Service
 #define TIMER11_RESP_FUNC PostDebounce_Service
@@ -363,7 +364,7 @@ typedef enum
 #define STATION_LED_TIMER 5
 #define Cooking_Dwell_Timer 6
 #define TOPPING_SERVICE_TIMER 7
-//#define TREATService_timer 8
+#define TREATService_timer 8
 #define CookingService_timer 9
 #define MSG_SERVICE_TIMER 10
 #define WELCOME_BTN_TIMER 11
