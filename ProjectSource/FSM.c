@@ -56,6 +56,7 @@
 #define TWO_SEC (ONE_SEC * 2)
 #define THREE_SEC (ONE_SEC * 3)
 #define FIVE_SEC (ONE_SEC * 5)
+#define SEVEN_SEC (ONE_SEC * 7)
 
 //global defines
 #define CHECK_TIME 1000 //1s
@@ -66,14 +67,14 @@
 //Cooking station defines
 #define NUM_ZONES 5
 #define COOKING_SUCCESS 5
-#define COOKING_TIME 5000 //how long to light a random led
+#define COOKING_TIME 2500 //how long to light a random led
 #define DWELL_TIME 500 //hold in target zone for 2s (1ms ticks)
 #define MOVE_HYST 8 //what counts as a movement
 #define FILTER_SHIFT 2
 #define ZONE_HYST 10
 #define ZONE_WIDTH  ((1023 + 1) / NUM_ZONES)
 #define NUM_TOPPINGS 3
-#define TOPPING_SUCCESS 3 //length of sequence
+#define TOPPING_SUCCESS 7 //length of sequence
 #define TOPPING_FLASH_TIME 500 //how long to flash the target topping LED
 
 //TREAT station defines
@@ -316,7 +317,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             // print station message to LED Display
             print.EventParam = ToppingMessage;
             PostMSG_Service(print);
-            ES_Timer_InitTimer(TOPPING_SERVICE_TIMER, THREE_SEC); // wait 3 sec before showing sequence
+            ES_Timer_InitTimer(TOPPING_SERVICE_TIMER, SEVEN_SEC); // wait 3 sec before showing sequence
             if(NewSequence){ // may not be necessary
               srand(ES_Timer_GetTime()); // seed with the time the player pressed start so each game differs
               ToppingSequence();
@@ -405,7 +406,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
                 LED_OFF(toppingArray[i]); //make sure all button LEDs are off for this station
               } */
               
-              ES_Timer_InitTimer(CookingService_timer, THREE_SEC); //3 sec delay
+              ES_Timer_InitTimer(CookingService_timer, SEVEN_SEC); //3 sec delay
               CurrentState = PotIdle;
               DB_printf("\rMoving to PotIdle\r\n");
 
@@ -846,7 +847,7 @@ static void EndRound(bool hit)
     LED_ON(YES_CHEF_STATION);
     StationLEDState = true;
     ES_Timer_InitTimer(STATION_LED_TIMER, ONE_SEC);
-    ES_Timer_InitTimer(CookingService_timer, THREE_SEC); //using cooking service timer as a 3s delay
+    ES_Timer_InitTimer(CookingService_timer, TWO_SEC); //using cooking service timer as a 3s delay
 
     //ES_Timer_InitTimer(MIC_TIMER, HUND_SEC); // start sampling the mic
   }

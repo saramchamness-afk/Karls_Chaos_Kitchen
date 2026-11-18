@@ -91,9 +91,9 @@ static LEDState_t LEDState;
 
 // display messages
 static const char *messages[] = {
-  "Welcome to Karl's Chaos Kitchen! Let's make a pizza! Press the flashing button to start",
-  "Remember the sequence to place the toppings in the correct order",
-  "Time to cook! Move the pizza into the right heat zone",
+  "Press the flashing button to start",
+  "Repeat topping sequence",
+  "Move pizza into zone",
   "Yell \"yes chef!\"",
   "Louder!",
   "Pizza completed! Press the flashing button to play again",
