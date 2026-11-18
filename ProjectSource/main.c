@@ -102,8 +102,8 @@ void main(void)
     OC1CONbits.OCTSEL = 0;      // select timer 2
     OC1CONbits.OCM = 0b110;     // Mode 6: PWM mode, fault pin disabled
 
-    OC1RS = 4500;               // stop: 3750 (good time is 3800)
-    OC1R = 4500;                // 
+    OC1RS = 3000;               // stop: 3750 (good time is 3800), 4500
+    OC1R = 3000;                // 
     T2CONbits.TON = 1;          // Start Timer 2
     //OC1CONbits.ON = 1;          // OC1 on
 

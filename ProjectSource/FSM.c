@@ -135,7 +135,7 @@ static uint8_t targetZone, cookCount, roundCount;
 //TREAT station vars
 static uint32_t micVolt[2]; // ADC returns 2 channels: [0] = mic (AN5), [1] = pot (AN9)
 static int32_t avgArray[50];
-static int32_t avgIndex = 0;
+static int avgIndex = 0;
 static int32_t avg = 0;
 static int32_t sum = 0;
 static int32_t max = 0;
@@ -566,14 +566,21 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         case ES_EVENT_MIC:
         {
             //Read analog input from the microphone
+            DB_printf("ES_EVENT_MIC state");
             ADC_MultiRead(micVolt);
             avgArray[avgIndex] = micVolt[0];
             avgIndex++;
+            DB_printf("avgIndex = %d\n\r" ,avgIndex);
             if (avgIndex == 50){
               ES_Event_t NewEvent = {ES_EVENT_AVG, 1};
               avgIndex = 0;
               min = 1032;
               max = 0;
+              PostFSM(NewEvent);
+              DB_printf("ES_EVENT_AVG event posted\n\r");
+            }
+            else{
+              ES_Event_t NewEvent = {ES_EVENT_MIC, 1};
               PostFSM(NewEvent);
             }
         }
@@ -582,6 +589,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
         case ES_EVENT_AVG:
         {
           //DB_printf("First Index: %d\r\n", avgArray[0]);
+          DB_printf("ES_EVENT_AVG state\n\r");
           for (int32_t ii = 0; ii<50; ii++){
             //sum += avgArray[ii];
             if (avgArray[ii]<min){
@@ -593,7 +601,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             avgArray[ii] = 0;
           }
           magnitude = max - min;
-          // DB_printf("Printing statement: %d\r\n", magnitude);
+          DB_printf("Printing statement: %d\r\n", magnitude);
 
           if(magnitude > 100){
             ES_Event_t NewEvent = {ES_EVENT_YESCHEF, 1};
@@ -604,6 +612,8 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
             DB_printf("You failed the Yes Chef test - try again!\n");
             ES_Event_t NewEvent = {ES_VIBE_ON, 1}; //turn vibe motor on for incorrect
             PostVibeService(NewEvent);
+            NewEvent.EventType = ES_EVENT_MIC;
+            PostFSM(NewEvent);
             if(print.EventParam != LouderMessage){
               print.EventParam = LouderMessage;
               PostMSG_Service(print);
@@ -852,12 +862,12 @@ bool Check4IRSensor(void) {
     ES_Event_t NewEvent;
     if (currentIRState == 0) {
       NewEvent.EventType = ES_IR_DETECTED;
-      DB_printf("ES_IR_DETECTED in Check4IRSensor\r\n");
+      // DB_printf("ES_IR_DETECTED in Check4IRSensor\r\n");
     }
     
     else {
       NewEvent.EventType = ES_IR_NOT_DETECTED;
-      DB_printf("ES_IR_NOT_DETECTED in Check4IRSensor\r\n");
+      // DB_printf("ES_IR_NOT_DETECTED in Check4IRSensor\r\n");
     }
     NewEvent.EventParam = currentIRState;
     PostFSM(NewEvent);
