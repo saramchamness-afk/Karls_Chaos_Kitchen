@@ -112,6 +112,7 @@ static uint32_t StartTime; //time at start of play
 static uint32_t RunTime;
 static uint32_t TimeoutCount;
 static uint32_t GameTime; //total gameplay time
+static bool Complete; // true when game is complete, enables timout and reset to welcome after completion
 // static bool Wait4TimeoutMSG;
 
 // topping station variables
@@ -240,10 +241,12 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
 
   if((ThisEvent.EventType == ES_TIMEOUT) && (ThisEvent.EventParam == GLOBAL_TIMER))
   {
-    RunTime++;
+    if(!Complete){
+      RunTime++;
+      PrintTime.EventParam = RunTime;
+      Post_Time_Display_Service(PrintTime);
+    }
     TimeoutCount++;
-    PrintTime.EventParam = RunTime;
-    Post_Time_Display_Service(PrintTime);
     ES_Timer_InitTimer(GLOBAL_TIMER, CHECK_TIME);
     if(TimeoutCount == 20)
     {
@@ -629,10 +632,11 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           // DB_printf("Moving to GameComplete\n");
           LED_OFF(YES_CHEF_STATION);
           CurrentState = GameComplete;
+          Complete = true;
           print.EventParam = CompletionMessage;
           PostMSG_Service(print);
           TimeoutCount = 0;
-          ES_Timer_StopTimer(GLOBAL_TIMER); // stop incrementing the game time
+          // ES_Timer_StopTimer(GLOBAL_TIMER); // stop incrementing the game time
           ES_Timer_StopTimer(STATION_LED_TIMER);
           ES_Timer_StopTimer(MIC_TIMER); //stop mic timer
 
@@ -891,6 +895,7 @@ static void ResetGame() {
   // initialize time count
   RunTime = 0;
   TimeoutCount = 0;
+  Complete = false;
 
   // initialize topping sequence variables
   NewSequence = true;
