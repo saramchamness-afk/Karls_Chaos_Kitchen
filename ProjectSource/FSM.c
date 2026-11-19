@@ -613,7 +613,7 @@ ES_Event_t RunFSM(ES_Event_t ThisEvent)
           magnitude = max - min;
           DB_printf("Printing statement: %d\r\n", magnitude);
 
-          if(magnitude > 100){
+          if(magnitude > 300){
             ES_Event_t NewEvent = {ES_EVENT_YESCHEF, 1};
             PostFSM(NewEvent);
           }
@@ -791,13 +791,49 @@ static uint8_t Zone(uint16_t v)
 
 static uint8_t UpdateZone(uint16_t v)
 {
+  /*
   int lo = currentZone * ZONE_WIDTH;
   int hi = lo + ZONE_WIDTH;
   
   if ((int)v < lo - ZONE_HYST || (int)v >= hi + ZONE_HYST)
   {
     return Zone(v);
+  }*/
+
+  //New code:
+  //This returns the current zone the potentiometer is in after update.
+  //Hard code new zone ranges
+  int range = 15;
+  int z1lo = 0;
+  int z1hi = 50;
+  int z2lo = 230 - range; //Offset this state down from 256 to 230
+  int z2hi = 230 + range; //Offset this state down from 256 to 230
+  int z3lo = 512 - range;
+  int z3hi = 512 + range;
+  int z4lo = 778 - range; //Offset this state down from 768 to 748
+  int z4hi = 778 + range; //Offset this state down from 768 to 748
+  int z5lo = 1023 - range;
+  int z5hi = 1023;
+
+  if ((int)v <= z1hi && (int)v >= z1lo){
+    currentZone = 0;
   }
+    if ((int)v <= z2hi && (int)v >= z2lo){
+    currentZone = 1;
+  }
+    if ((int)v <= z3hi && (int)v >= z3lo){
+    currentZone = 2;
+  }
+    if ((int)v <= z4hi && (int)v >= z4lo){
+    currentZone = 3;
+  }
+    if ((int)v <= z5hi && (int)v >= z5lo){
+    currentZone = 4;
+  }
+  else{
+    currentZone = currentZone;
+  }
+
   return currentZone;
 }
 
